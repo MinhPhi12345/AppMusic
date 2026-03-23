@@ -35,7 +35,7 @@
             android:text="Tên bài hát"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="?android:attr/textColorPrimary"
+            android:textColor="#808080"
             android:ellipsize="end"
             android:maxLines="1"/>
 
@@ -45,7 +45,7 @@
             android:layout_height="wrap_content"
             android:text="Nghệ sĩ"
             android:textSize="14sp"
-            android:textColor="@color/gray_light"
+            android:textColor="#808080"
             android:layout_marginTop="2dp"/>
     </LinearLayout>
 
@@ -55,6 +55,4 @@
         android:layout_height="40dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_more_vert"
-        app:tint="?android:attr/textColorPrimary" />
-
-</LinearLayout>
+        app:tint="#808080" /> </LinearLayout>

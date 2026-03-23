@@ -8,7 +8,7 @@ import com.example.project.model.User
 
 // Lưu ý: Mình tăng version lên 5 để ép Database cập nhật lại từ đầu
 class UserDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "UserDB", null, 5) {
+    SQLiteOpenHelper(context, "UserDB", null, 7) {
 
     override fun onCreate(db: SQLiteDatabase) {
         // 1. Tạo bảng users
@@ -84,15 +84,19 @@ class UserDatabaseHelper(context: Context) :
     // Lấy thông tin User hiện tại để LoginActivity biết có phải Admin không
     fun getCurrentUser(): User? {
         val db = readableDatabase
+        // SỬA Ở ĐÂY: Thêm cột 'username' vào câu lệnh SELECT
         val cursor = db.rawQuery(
-            "SELECT id, role FROM users WHERE isLoggedIn = 1 LIMIT 1",
+            "SELECT id, role, username FROM users WHERE isLoggedIn = 1 LIMIT 1",
             null
         )
         var user: User? = null
         if (cursor.moveToFirst()) {
             val id = cursor.getInt(0)
             val role = cursor.getString(1)
-            user = User(id, role)
+            val name = cursor.getString(2) // SỬA Ở ĐÂY: Lấy giá trị của cột username
+
+            // SỬA Ở ĐÂY: Nhét thêm name vào mô hình User
+            user = User(id, role, name)
         }
         cursor.close()
         return user
@@ -102,6 +106,7 @@ class UserDatabaseHelper(context: Context) :
         val db = writableDatabase
         db.execSQL("UPDATE users SET isLoggedIn = 0")
     }
+
     // Thêm hàm này vào UserDatabaseHelper.kt để Login không bị báo đỏ
     fun checkUser(phone: String, password: String): Boolean {
         val db = writableDatabase

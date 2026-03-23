@@ -10,6 +10,8 @@
         <item name="tabTextColor">#B3FFFFFF</item>
         <item name="tabSelectedTextColor">@color/white</item>
         <item name="tabIndicatorColor">@color/purple_primary</item>
+
+        <item name="songItemTextColor">#D3D3D3</item>
     </style>
 
     <style name="Theme.Project" parent="Base.Theme.Project" />

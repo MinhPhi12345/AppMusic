@@ -1,7 +1,9 @@
 package com.example.project.fragment
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -10,6 +12,7 @@ import com.example.project.activity.MainActivity
 import com.example.project.adapter.SongAdapter
 import com.example.project.adapter.ArtistAdapter
 import com.example.project.database.SongDatabaseHelper
+import com.example.project.database.UserDatabaseHelper
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
@@ -21,6 +24,22 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         super.onViewCreated(view, savedInstanceState)
 
         dbHelper = SongDatabaseHelper(requireContext())
+
+        // --- 0. LOGIC HIỂN THỊ LỜI CHÀO NGƯỜI DÙNG ---
+        val tvWelcomeUser = view.findViewById<TextView>(R.id.tvWelcomeUser)
+
+        // Lấy thông tin phiên đăng nhập hiện tại
+        val sharedPref = requireContext().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+
+        // Chỉ lấy Tên người dùng. Mình check cả 2 từ khóa "name" và "username" phòng trường hợp bạn đặt tên biến khác lúc lưu
+        val userName = sharedPref.getString("name", sharedPref.getString("username", ""))
+
+        // Nếu lấy được tên thì hiện Xin chào + Tên, nếu rỗng thì chỉ hiện Xin chào!
+        if (!userName.isNullOrEmpty()) {
+            tvWelcomeUser.text = "Xin chào $userName!"
+        } else {
+            tvWelcomeUser.text = "Xin chào!"
+        }
 
         // --- 1. LOGIC CHO BÀI HÁT THỊNH HÀNH (TRƯỢT NGANG) ---
         val recyclerTrending = view.findViewById<RecyclerView>(R.id.recyclerTrending)
@@ -55,7 +74,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         val listArtists = dbHelper.getAllArtists()
 
-        // SỬA ĐỔI: Khai báo ArtistAdapter với sự kiện Click để mở ArtistDetail
+        // Khai báo ArtistAdapter với sự kiện Click để mở ArtistDetail
         artistAdapter = ArtistAdapter(listArtists) { artist ->
             // Khi nhấn vào nghệ sĩ, gọi hàm mở trang chi tiết trong MainActivity
             (activity as? MainActivity)?.openArtistDetail(artist.name, artist.imagePath)
@@ -66,8 +85,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         MainActivity.currentPlayingSong?.let {
             songAdapter.setPlayingSongId(it.id)
         }
-
-        // Đã xóa phần gọi setupDarkMode() ở đây
     }
 
     fun updatePlayingSong(songId: Long) {
@@ -78,6 +95,4 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
     }
-
-    // Đã xóa toàn bộ hàm setupDarkMode() và các import không cần thiết
 }

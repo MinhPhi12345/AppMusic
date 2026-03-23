@@ -47,39 +47,43 @@ class LoginActivity : AppCompatActivity() {
             // Kiểm tra đăng nhập dựa trên loại input (Email hoặc Phone)
             val isLoginSuccess = when {
                 isEmail -> dbHelper.checkUserByEmail(userInput, pass)
-                // Đảm bảo bạn đã thêm hàm checkUser vào UserDatabaseHelper như mình hướng dẫn trước đó
                 isPhone -> dbHelper.checkUser(userInput, pass)
                 else -> false
             }
 
             if (isLoginSuccess) {
-                // 1. Lấy thông tin user hiện tại từ Database để kiểm tra quyền (Role)
+                // 1. Lấy thông tin user hiện tại từ Database sau khi đã check success
                 val currentUser = dbHelper.getCurrentUser()
 
-                // 2. Lưu trạng thái đăng nhập vào SharedPreferences
+                // 2. Lưu thông tin vào SharedPreferences để trang Home có thể đọc được
                 val sharedPref = getSharedPreferences("UserSession", MODE_PRIVATE)
                 val editor = sharedPref.edit()
+
                 editor.putBoolean("isLoggedIn", true)
-                editor.putString("userRole", currentUser?.role ?: "user") // Lưu role để dùng lại
+                editor.putString("userRole", currentUser?.role ?: "user")
+
+                // LƯU TÊN NGƯỜI DÙNG: Đây là dòng quan trọng nhất để hiện "Xin chào Quyendthw!"
+                editor.putString("name", currentUser?.name ?: "")
+
+                // Lưu thêm các thông tin phụ nếu cần
                 if (isEmail) editor.putString("email", userInput)
                 if (isPhone) editor.putString("phone", userInput)
+
                 editor.apply()
 
                 Toast.makeText(this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
 
-                // 3. LOGIC PHÂN QUYỀN: Mở Activity tương ứng
+                // 3. LOGIC PHÂN QUYỀN: Mở trang tương ứng với Role
                 if (currentUser?.role == "admin") {
-                    // Nếu là Admin -> Mở trang Quản Trị (AdminActivity)
                     val intent = Intent(this, AdminActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                     startActivity(intent)
                 } else {
-                    // Nếu là User thường -> Mở trang Chính (MainActivity)
                     val intent = Intent(this, MainActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                     startActivity(intent)
                 }
-                finish() // Đóng trang Login
+                finish()
 
             } else {
                 Toast.makeText(this, "Sai thông tin đăng nhập hoặc mật khẩu!", Toast.LENGTH_SHORT).show()

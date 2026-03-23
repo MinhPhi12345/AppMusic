@@ -1,6 +1,6 @@
 package com.example.project.adapter
 
-
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -32,20 +32,23 @@ class PlaylistSongAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_playlist_song, parent, false)
-
         return ViewHolder(view)
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-
         val song = songs[position]
 
         holder.tvTitle.text = song.title
         holder.tvArtist.text = song.artist
         holder.tvDuration.text = song.duration ?: "--:--"
+
+        // --- ĐÃ SỬA: CHUYỂN SANG MÀU XÁM ĐẬM ĐỂ ĐỒNG BỘ VỚI XML ---
+        val grayDark = Color.parseColor("#808080")
+        holder.tvTitle.setTextColor(grayDark)
+        holder.tvArtist.setTextColor(grayDark)
+        holder.tvDuration.setTextColor(grayDark)
 
         Glide.with(holder.itemView.context)
             .load(song.coverPath)

@@ -10,6 +10,8 @@
         <item name="tabTextColor">@color/tab_text_unselected</item>
         <item name="tabSelectedTextColor">@color/tab_text_selected</item>
         <item name="tabIndicatorColor">@color/tab_text_selected</item>
+
+        <item name="songItemTextColor">#505050</item>
     </style>
 
     <style name="Theme.Project" parent="Base.Theme.Project" />

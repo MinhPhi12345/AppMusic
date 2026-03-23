@@ -1,5 +1,7 @@
 package com.example.project.adapter
 
+import android.content.Context
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,33 +22,33 @@ class SongAdapter(
     private val onSongClick: (Song) -> Unit,
     private val onMoreClick: ((Song, View) -> Unit)? = null,
     private val showNumber: Boolean = false,
-    // --- THÊM BIẾN PHÂN BIỆT GIAO DIỆN ---
     private val isPlaylistView: Boolean = false
 ) : ListAdapter<Song, SongAdapter.SongViewHolder>(SongDiffCallback()) {
 
     inner class SongViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        // Một số TextView có thể null nếu layout Home không có (ví dụ txtIndex)
         val txtIndex: TextView? = itemView.findViewById(R.id.txtIndex)
         val imgSong: ImageView = itemView.findViewById(R.id.imgSong)
         val txtSongName: TextView = itemView.findViewById(R.id.txtSongName)
         val txtArtist: TextView = itemView.findViewById(R.id.txtArtist)
-
-        // Duration và btnItemPlay có thể không có trong layout Playlist mới
         val txtDuration: TextView? = itemView.findViewById(R.id.txtDuration)
         val btnMore: ImageButton = itemView.findViewById(R.id.btnMore)
         val btnItemPlay: ImageButton? = itemView.findViewById(R.id.btnItemPlay)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
-        // --- LOGIC CHỌN LAYOUT THÔNG MINH ---
-        val layoutRes = if (isPlaylistView) {
-            R.layout.item_song_playlist // Layout ảnh nhỏ bên trái
-        } else {
-            R.layout.item_song          // Layout ảnh to ở Home
-        }
+    // --- HÀM BỔ TRỢ LẤY MÀU TỪ THEME ---
+    private fun getThemeColor(context: Context, attrRes: Int): Int {
+        val typedValue = TypedValue()
+        context.theme.resolveAttribute(attrRes, typedValue, true)
+        return typedValue.data
+    }
 
-        val view = LayoutInflater.from(parent.context)
-            .inflate(layoutRes, parent, false)
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
+        val layoutRes = if (isPlaylistView) {
+            R.layout.item_song_playlist
+        } else {
+            R.layout.item_song
+        }
+        val view = LayoutInflater.from(parent.context).inflate(layoutRes, parent, false)
         return SongViewHolder(view)
     }
 
@@ -62,7 +64,7 @@ class SongAdapter(
 
         val colorActive = android.graphics.Color.parseColor("#7C4DFF")
 
-        // 1. Xử lý phần STT (Chỉ hiện nếu có txtIndex trong layout)
+        // 1. Xử lý phần STT
         holder.txtIndex?.let { view ->
             if (showNumber) {
                 view.visibility = View.VISIBLE
@@ -83,14 +85,16 @@ class SongAdapter(
         holder.txtArtist.text = song.artist
         holder.txtDuration?.text = song.duration?.formatDuration() ?: "00:00"
 
-        // 3. Xử lý màu sắc linh hoạt
+        // 3. XỬ LÝ MÀU SẮC THÔNG MINH (SÁNG/TỐI TỰ ĐỘNG)
         if (isPlaying) {
             holder.txtSongName.setTextColor(colorActive)
             holder.txtArtist.setTextColor(colorActive)
         } else {
-            // Sửa màu mặc định cho rõ nét trên nền tím
-            holder.txtSongName.setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-            holder.txtArtist.setTextColor(ContextCompat.getColor(context, R.color.gray_light))
+            // Gọi màu songItemTextColor đã định nghĩa trong Themes
+            val dynamicColor = getThemeColor(context, R.attr.songItemTextColor)
+
+            holder.txtSongName.setTextColor(dynamicColor)
+            holder.txtArtist.setTextColor(dynamicColor)
         }
 
         // 4. Load ảnh bằng Glide
@@ -102,10 +106,7 @@ class SongAdapter(
 
         // --- XỬ LÝ CLICK ---
         holder.itemView.setOnClickListener { onSongClick(song) }
-
-        // Click vào nút Play (Nếu layout có nút này)
         holder.btnItemPlay?.setOnClickListener { onSongClick(song) }
-
         holder.btnMore.setOnClickListener { onMoreClick?.invoke(song, it) }
     }
 
