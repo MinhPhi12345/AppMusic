@@ -59,48 +59,23 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         rcvSongs = view.findViewById(R.id.rcvSongs)
     }
 
-    fun openPlaylistDetail(playlist: Playlist) {
-        val fragment = PlaylistDetailFragment()
-        val bundle = Bundle()
-
-        // Truyền ID và Tên
-        bundle.putLong("playlist_id", playlist.id)
-        bundle.putString("playlist_name", playlist.name)
-        bundle.putString("playlist_cover_path", playlist.coverPath)
-
-        bundle.putBoolean("is_user_playlist", playlist.type == SongDatabaseHelper.TYPE_USER)
-        // ĐÂY LÀ CHỖ PHÂN LOẠI:
-        // Nếu playlist.type == 1 (Admin/Gợi ý) -> is_user_playlist = false
-        // Nếu playlist.type == 0 (User tạo) -> is_user_playlist = true
-        val isUser = playlist.type == SongDatabaseHelper.TYPE_USER
-        bundle.putBoolean("is_user_playlist", isUser)
-
-        fragment.arguments = bundle
-
-        // Thực hiện chuyển Fragment
-        parentFragmentManager.beginTransaction()
-            .setCustomAnimations(R.anim.slide_in_right, R.anim.fade_out, R.anim.fade_in, R.anim.slide_out_right)
-            .replace(R.id.fragment_container, fragment)
-            .addToBackStack(null)
-            .commit()
-    }
-
+    // --- PHẦN SỬA ĐỔI QUAN TRỌNG NHẤT Ở ĐÂY ---
     private fun setupRecyclerView() {
         songAdapter = SongAdapter(
             showNumber = true,
+            isPlaylistView = true, // THÊM DÒNG NÀY: Để kích hoạt giao diện ảnh bên trái
             onSongClick = { song ->
                 val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
                 mainActivity?.playSong(song)
-
-                // (Tùy chọn) Hiện thông báo cho vui mắt
                 Toast.makeText(requireContext(), "Đang phát: ${song.title}", Toast.LENGTH_SHORT).show()
             },
             onMoreClick = { song, view ->
-                // TODO: Hiện PopupMenu (Xóa khỏi playlist,...)
+                // TODO: Hiện PopupMenu
             }
         )
 
         rcvSongs.apply {
+            // Đảm bảo dùng LinearLayoutManager để xếp hàng dọc
             layoutManager = LinearLayoutManager(requireContext())
             adapter = songAdapter
         }
@@ -115,7 +90,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
             android.util.Log.d("DEBUG_IMAGE", "Đường dẫn ảnh nhận được: $coverPath")
 
-            // 1. Load ảnh chính (Có bo góc 24px)
             com.bumptech.glide.Glide.with(this)
                 .load(coverPath)
                 .centerCrop()
@@ -124,7 +98,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 .error(R.drawable.ic_music)
                 .into(imgCover)
 
-            // Load vào ảnh nền mờ
             com.bumptech.glide.Glide.with(this)
                 .load(coverPath)
                 .apply(com.bumptech.glide.request.RequestOptions.bitmapTransform(BlurTransformation(25, 3)))
@@ -132,7 +105,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 .error(R.drawable.ic_music)
                 .into(imgBackground)
 
-            // 3. Load trạng thái Favorite
             if (!isUserPlaylist) {
                 isFavorite = dbHelper.isPlaylistFavorite(playlistId)
                 updateFavoriteIcon()
@@ -142,41 +114,31 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun loadSongsFromDatabase() {
         if (playlistId == -1L) return
-
-        // Lấy danh sách bài hát dựa trên playlistId từ bảng trung gian
         val songs = dbHelper.getSongsInPlaylist(playlistId)
         songAdapter.submitList(songs)
-
         txtSubtitle.text = "${songs.size} bài hát"
     }
 
     private fun setupActions() {
-        // Nút quay lại
         btnBack.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
         }
 
-        // Phát tất cả
         btnPlayAll.setOnClickListener {
             val songs = songAdapter.currentList
             if (songs.isNotEmpty()) {
-                // TODO: Logic phát toàn bộ list
+                // Logic phát toàn bộ
             }
         }
 
-        // Cập nhật icon ban đầu cho nút Action
         updateActionButton()
 
         btnAction.setOnClickListener {
             if (isUserPlaylist) {
-                // LÀ PLAYLIST CỦA TÔI -> Mở màn hình thêm bài
                 openAddSongScreen()
             } else {
-                // LÀ PLAYLIST GỢI Ý -> Nhấn tim để yêu thích
                 isFavorite = !isFavorite
                 updateFavoriteIcon()
-
-                // Lưu trạng thái yêu thích vào DB
                 dbHelper.toggleFavoritePlaylist(playlistId, isFavorite)
             }
         }
@@ -184,17 +146,17 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun updateActionButton() {
         if (isUserPlaylist) {
-            btnAction.setImageResource(R.drawable.ic_add) // Icon dấu cộng
+            btnAction.setImageResource(R.drawable.ic_add)
         } else {
-            updateFavoriteIcon() // Icon trái tim
+            updateFavoriteIcon()
         }
     }
 
     private fun updateFavoriteIcon() {
         if (isFavorite) {
-            btnAction.setImageResource(R.drawable.ic_favorite) // Tim đầy
+            btnAction.setImageResource(R.drawable.ic_favorite)
         } else {
-            btnAction.setImageResource(R.drawable.ic_favorite_border) // Tim rỗng
+            btnAction.setImageResource(R.drawable.ic_favorite_border)
         }
     }
 
@@ -205,10 +167,8 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
     }
 
     private fun openAddSongScreen() {
-        // Mở cái Dialog quản lý mà bạn đã làm
         val playlistName = txtTitle.text.toString()
         val manageDialog = ManagePlaylistSongsDialog(playlistId, playlistName) {
-            // Sau khi Admin/User thêm bài trong Dialog, load lại list ở đây để cập nhật UI
             loadSongsFromDatabase()
         }
         manageDialog.show(childFragmentManager, "ManageSongs")

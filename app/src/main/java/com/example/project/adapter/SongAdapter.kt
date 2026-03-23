@@ -19,24 +19,34 @@ class SongAdapter(
     private var playingSongId: Long = -1,
     private val onSongClick: (Song) -> Unit,
     private val onMoreClick: ((Song, View) -> Unit)? = null,
-    private val showNumber: Boolean = false
+    private val showNumber: Boolean = false,
+    // --- THÊM BIẾN PHÂN BIỆT GIAO DIỆN ---
+    private val isPlaylistView: Boolean = false
 ) : ListAdapter<Song, SongAdapter.SongViewHolder>(SongDiffCallback()) {
 
     inner class SongViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val txtIndex: TextView = itemView.findViewById(R.id.txtIndex)
+        // Một số TextView có thể null nếu layout Home không có (ví dụ txtIndex)
+        val txtIndex: TextView? = itemView.findViewById(R.id.txtIndex)
         val imgSong: ImageView = itemView.findViewById(R.id.imgSong)
         val txtSongName: TextView = itemView.findViewById(R.id.txtSongName)
         val txtArtist: TextView = itemView.findViewById(R.id.txtArtist)
-        val txtDuration: TextView = itemView.findViewById(R.id.txtDuration)
-        val btnMore: ImageButton = itemView.findViewById(R.id.btnMore)
 
-        // --- THÊM NÚT PLAY MỚI ---
-        val btnItemPlay: ImageButton = itemView.findViewById(R.id.btnItemPlay)
+        // Duration và btnItemPlay có thể không có trong layout Playlist mới
+        val txtDuration: TextView? = itemView.findViewById(R.id.txtDuration)
+        val btnMore: ImageButton = itemView.findViewById(R.id.btnMore)
+        val btnItemPlay: ImageButton? = itemView.findViewById(R.id.btnItemPlay)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
+        // --- LOGIC CHỌN LAYOUT THÔNG MINH ---
+        val layoutRes = if (isPlaylistView) {
+            R.layout.item_song_playlist // Layout ảnh nhỏ bên trái
+        } else {
+            R.layout.item_song          // Layout ảnh to ở Home
+        }
+
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_song, parent, false)
+            .inflate(layoutRes, parent, false)
         return SongViewHolder(view)
     }
 
@@ -52,32 +62,35 @@ class SongAdapter(
 
         val colorActive = android.graphics.Color.parseColor("#7C4DFF")
 
-        // 1. Xử lý phần STT
-        if (showNumber) {
-            holder.txtIndex.visibility = View.VISIBLE
-            if (isPlaying) {
-                holder.txtIndex.text = "♫"
-                holder.txtIndex.setTextColor(colorActive)
+        // 1. Xử lý phần STT (Chỉ hiện nếu có txtIndex trong layout)
+        holder.txtIndex?.let { view ->
+            if (showNumber) {
+                view.visibility = View.VISIBLE
+                if (isPlaying) {
+                    view.text = "♫"
+                    view.setTextColor(colorActive)
+                } else {
+                    view.text = (position + 1).toString()
+                    view.setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                }
             } else {
-                holder.txtIndex.text = (position + 1).toString()
-                holder.txtIndex.setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                view.visibility = View.GONE
             }
-        } else {
-            holder.txtIndex.visibility = View.GONE
         }
 
         // 2. Xử lý nội dung văn bản
         holder.txtSongName.text = song.title
         holder.txtArtist.text = song.artist
-        holder.txtDuration.text = song.duration?.formatDuration() ?: "00:00"
+        holder.txtDuration?.text = song.duration?.formatDuration() ?: "00:00"
 
         // 3. Xử lý màu sắc linh hoạt
         if (isPlaying) {
             holder.txtSongName.setTextColor(colorActive)
             holder.txtArtist.setTextColor(colorActive)
         } else {
-            holder.txtSongName.setTextColor(ContextCompat.getColor(context, android.R.color.tab_indicator_text))
-            holder.txtArtist.setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+            // Sửa màu mặc định cho rõ nét trên nền tím
+            holder.txtSongName.setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            holder.txtArtist.setTextColor(ContextCompat.getColor(context, R.color.gray_light))
         }
 
         // 4. Load ảnh bằng Glide
@@ -90,8 +103,8 @@ class SongAdapter(
         // --- XỬ LÝ CLICK ---
         holder.itemView.setOnClickListener { onSongClick(song) }
 
-        // Click vào nút Play tròn cũng thực hiện phát nhạc
-        holder.btnItemPlay.setOnClickListener { onSongClick(song) }
+        // Click vào nút Play (Nếu layout có nút này)
+        holder.btnItemPlay?.setOnClickListener { onSongClick(song) }
 
         holder.btnMore.setOnClickListener { onMoreClick?.invoke(song, it) }
     }
