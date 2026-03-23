@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="#0F0F0F"
+    android:padding="24dp">
+
+    <!-- Header -->
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:text="Tạo playlist mới"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </RelativeLayout>
+
+    <TextView
+        android:id="@+id/tvSubtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"
+        android:text="Tạo playlist mới và thêm bài hát sau"
+        android:textColor="#AAAAAA"
+        android:textSize="14sp" />
+
+    <!-- Tên playlist -->
+    <TextView android:text="Tên playlist *" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        app:boxStrokeColor="#8B5CF6"
+        app:boxBackgroundColor="#1E1E1E">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etPlaylistName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Nhập tên playlist"
+            android:textColor="#FFFFFF" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Ảnh bìa playlist -->
+    <TextView
+        android:text="Ảnh bìa (tùy chọn)"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:layout_marginTop="16dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
+
+    <ImageView
+        android:id="@+id/imgPlaylistCover"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:layout_marginTop="8dp"
+        android:background="#1E1E1E"
+        android:padding="8dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_image" />
+
+    <Button
+        android:id="@+id/btnChoosePlaylistImage"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:text="Chọn ảnh"
+        android:layout_marginTop="8dp"
+        android:backgroundTint="#444444"
+        android:textColor="#FFFFFF"/>
+
+    <TextView
+        android:text="Để trống để sử dụng ảnh mặc định"
+        android:textColor="#777777"
+        android:textSize="12sp"
+        android:layout_marginTop="4dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
+
+    <!-- Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end"
+        android:layout_marginTop="32dp">
+
+        <Button
+            android:id="@+id/btnCancel"
+            android:text="Hủy"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#333333"
+            android:layout_marginEnd="8dp"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"/>
+
+        <Button
+            android:id="@+id/btnSave"
+            android:text="Tạo"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#8B5CF6"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"/>
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_music_3d">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#A6000000"/>
+
+    <com.airbnb.lottie.LottieAnimationView
+        android:id="@+id/lottieWave"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_alignParentBottom="true"
+        app:lottie_rawRes="@raw/wave"
+        app:lottie_autoPlay="true"
+        app:lottie_loop="true"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_centerInParent="true"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="WELCOME\nTO MUSIC"
+            android:textSize="48sp"
+            android:lineSpacingExtra="-10dp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:fontFamily="@font/roboto_black"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="25dp"
+            android:shadowColor="#000000"
+            android:shadowRadius="5"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Đăng ký bằng SĐT"
+            android:textSize="20sp"
+            android:textColor="#FFFFFF"
+            android:fontFamily="@font/roboto_black"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="20dp"
+            android:shadowColor="#000000"
+            android:shadowRadius="3"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:background="@drawable/bg_login_container"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:elevation="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_input_field"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="12dp">
+                <EditText
+                    android:id="@+id/edtUsernamePhone"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:hint="Tên người dùng"
+                    android:background="@null"
+                    android:paddingStart="16dp"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#DDDDDD"
+                    android:textSize="16sp"
+                    android:inputType="textPersonName"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_input_field"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="12dp">
+                <EditText
+                    android:id="@+id/edtPhoneRegister"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:hint="Số điện thoại"
+                    android:background="@null"
+                    android:paddingStart="16dp"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#DDDDDD"
+                    android:textSize="16sp"
+                    android:inputType="phone"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_input_field"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="12dp">
+                <EditText
+                    android:id="@+id/edtPasswordPhone"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:hint="Mật khẩu"
+                    android:inputType="textPassword"
+                    android:background="@null"
+                    android:paddingStart="16dp"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#DDDDDD"
+                    android:textSize="16sp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_input_field"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/edtConfirmPasswordPhone"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:hint="Xác nhận mật khẩu"
+                    android:inputType="textPassword"
+                    android:background="@null"
+                    android:paddingStart="16dp"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#DDDDDD"
+                    android:textSize="16sp"/>
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSubmitPhone"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="28dp"
+                android:text="Đăng ký ngay"
+                android:textColor="#2E2E2E"
+                android:backgroundTint="#E1D5F9"
+                app:cornerRadius="28dp"
+                android:textStyle="bold"
+                android:textSize="16sp"/>
+
+            <TextView
+                android:id="@+id/tvBackFromPhone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Quay lại"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:padding="8dp"
+                android:clickable="true"
+                android:focusable="true"/>
+
+        </LinearLayout>
+    </LinearLayout>
+</RelativeLayout>

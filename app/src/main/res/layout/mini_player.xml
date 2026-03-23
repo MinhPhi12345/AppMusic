@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/mini_player_layout"
+    android:layout_width="match_parent"
+    android:layout_height="80dp"
+    android:background="#1A1A1A"
+    android:clickable="true"
+    android:focusable="true">
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/imgMiniCover"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_music"
+        app:layout_constraintBottom_toTopOf="@id/miniSeekBar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:shapeAppearanceOverlay="@style/RoundedImageView" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="@id/imgMiniCover"
+        app:layout_constraintEnd_toStartOf="@id/txtMiniCurrentTime"
+        app:layout_constraintStart_toEndOf="@id/imgMiniCover"
+        app:layout_constraintTop_toTopOf="@id/imgMiniCover">
+
+        <TextView
+            android:id="@+id/txtMiniTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="marquee"
+            android:singleLine="true"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:text="Tên bài hát" />
+
+        <TextView
+            android:id="@+id/txtMiniArtist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#AAAAAA"
+            android:textSize="12sp"
+            android:text="Nghệ sĩ" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/txtMiniCurrentTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:text="00:00"
+        android:textColor="#AAAAAA"
+        android:textSize="10sp"
+        app:layout_constraintBottom_toBottomOf="@id/imgMiniCover"
+        app:layout_constraintEnd_toStartOf="@id/btnMiniPlayPause"
+        app:layout_constraintTop_toTopOf="@id/imgMiniCover" />
+
+    <ImageButton
+        android:id="@+id/btnMiniPlayPause"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginEnd="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_play"
+        app:layout_constraintBottom_toBottomOf="@id/imgMiniCover"
+        app:layout_constraintEnd_toStartOf="@id/btnMiniNext"
+        app:layout_constraintTop_toTopOf="@id/imgMiniCover" />
+
+    <ImageButton
+        android:id="@+id/btnMiniNext"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="16dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@drawable/ic_next"
+        app:layout_constraintBottom_toBottomOf="@id/imgMiniCover"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/imgMiniCover"
+        app:tint="#FFFFFF" />
+
+    <SeekBar
+        android:id="@+id/miniSeekBar"
+        android:layout_width="0dp"
+        android:layout_height="20dp"
+        android:max="100"
+        android:paddingStart="0dp"
+        android:paddingEnd="0dp"
+        android:progress="0"
+        android:thumb="@null"
+        android:progressTint="#AAAAAA"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

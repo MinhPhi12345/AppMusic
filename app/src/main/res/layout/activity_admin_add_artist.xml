@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:gravity="center_horizontal"
+    android:background="?android:attr/windowBackground"> <View
+    android:layout_width="40dp"
+    android:layout_height="4dp"
+    android:background="#40808080"
+    android:layout_marginBottom="20dp"
+    app:cornerRadius="2dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Tạo nghệ sĩ mới"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="?android:attr/textColorPrimary"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Thêm hình ảnh và tên nghệ sĩ để quản lý"
+        android:textSize="14sp"
+        android:textColor="@color/gray_light"
+        android:layout_marginBottom="30dp" />
+
+    <FrameLayout
+        android:id="@+id/layoutSelectImage"
+        android:layout_width="160dp"
+        android:layout_height="160dp"
+        android:layout_marginBottom="16dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/imgArtistPreview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_music"
+            android:padding="40dp"
+            android:background="#1A808080"
+            app:tint="?android:attr/textColorPrimary"
+            app:strokeColor="@color/purple_light"
+            app:strokeWidth="2dp"
+            app:shapeAppearanceOverlay="@style/CircleImageView" />
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="8dp"
+            android:src="@android:drawable/ic_menu_camera"
+            android:background="@drawable/bg_circle_button"
+            android:padding="8dp"
+            app:tint="@color/white"
+            android:elevation="4dp"/>
+    </FrameLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Nhấn vào hình để chọn ảnh"
+        android:textSize="12sp"
+        android:textColor="@color/gray_light"
+        android:layout_marginBottom="32dp" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Tên nghệ sĩ *"
+        app:startIconDrawable="@android:drawable/ic_menu_edit"
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/edtArtistName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="?android:attr/textColorPrimary"
+            android:inputType="textPersonName" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancel"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="55dp"
+            android:text="Hủy"
+            android:textColor="?android:attr/textColorSecondary"
+            android:layout_marginEnd="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveArtist"
+            android:layout_width="140dp"
+            android:layout_height="55dp"
+            android:text="Tạo"
+            android:backgroundTint="@color/purple_light"
+            android:textColor="@color/black"
+            android:textStyle="bold"
+            app:cornerRadius="28dp" />
+    </LinearLayout>
+
+</LinearLayout>
