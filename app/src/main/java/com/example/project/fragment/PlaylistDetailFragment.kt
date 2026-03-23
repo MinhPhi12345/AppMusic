@@ -1,15 +1,21 @@
 package com.example.project.ui
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.bumptech.glide.request.RequestOptions
 import jp.wasabeef.glide.transformations.BlurTransformation
 import com.example.project.R
 import com.example.project.adapter.SongAdapter
@@ -22,9 +28,10 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private lateinit var btnBack: ImageButton
+    private lateinit var btnPlaylistOption: ImageButton
     private lateinit var btnPlayAll: LinearLayout
     private lateinit var btnAction: ImageButton
-    private lateinit var imgCover: android.widget.ImageView
+    private lateinit var imgCover: ImageView
     private lateinit var imgBackground: ImageView
 
     private lateinit var txtTitle: TextView
@@ -52,6 +59,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun initViews(view: View) {
         btnBack = view.findViewById(R.id.btnBack)
+        btnPlaylistOption = view.findViewById(R.id.btnPlaylistOption)
         btnPlayAll = view.findViewById(R.id.btnPlayAll)
         btnAction = view.findViewById(R.id.btnAction)
         imgCover = view.findViewById(R.id.imgPlaylist)
@@ -70,7 +78,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 mainActivity?.playSong(song)
                 Toast.makeText(requireContext(), "Đang phát: ${song.title}", Toast.LENGTH_SHORT).show()
             },
-            // --- SỬA CHỖ NÀY ĐỂ HIỆN BOTTOM SHEET ---
             onMoreClick = { song, view ->
                 showSongOptions(song)
             }
@@ -82,82 +89,21 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         }
     }
 
-    // --- THÊM HÀM HIỂN THỊ OPTIONS (CHỈ CÓ XÓA) ---
-    private fun showSongOptions(song: Song) {
-        val dialog = BottomSheetDialog(requireContext())
-        val view = layoutInflater.inflate(R.layout.layout_song_options_bottom_sheet, null)
-
-        val imgSongDetail = view.findViewById<ImageView>(R.id.imgSongDetail)
-        val tvSongNameDetail = view.findViewById<TextView>(R.id.tvSongNameDetail)
-        val tvArtistDetail = view.findViewById<TextView>(R.id.tvArtistDetail)
-        val btnRemove = view.findViewById<LinearLayout>(R.id.btnRemoveFromPlaylist)
-
-        tvSongNameDetail.text = song.title
-        tvArtistDetail.text = song.artist
-
-        com.bumptech.glide.Glide.with(this)
-            .load(song.coverPath)
-            .placeholder(R.drawable.ic_music)
-            .into(imgSongDetail)
-
-        btnRemove.setOnClickListener {
-            // Thực hiện xóa khỏi DB
-            dbHelper.removeSongFromPlaylist(playlistId, song.id)
-            // Load lại danh sách bài hát
-            loadSongsFromDatabase()
-            dialog.dismiss()
-            Toast.makeText(requireContext(), "Đã xóa bài hát", Toast.LENGTH_SHORT).show()
-        }
-
-        dialog.setContentView(view)
-        dialog.show()
-    }
-
-    private fun getArgumentsData() {
-        arguments?.let {
-            playlistId = it.getLong("playlist_id", -1L)
-            isUserPlaylist = it.getBoolean("is_user_playlist", true)
-            txtTitle.text = it.getString("playlist_name", "Playlist")
-            val coverPath = it.getString("playlist_cover_path")
-
-            com.bumptech.glide.Glide.with(this)
-                .load(coverPath)
-                .centerCrop()
-                .transform(com.bumptech.glide.load.resource.bitmap.RoundedCorners(24))
-                .placeholder(R.drawable.ic_music)
-                .error(R.drawable.ic_music)
-                .into(imgCover)
-
-            com.bumptech.glide.Glide.with(this)
-                .load(coverPath)
-                .apply(com.bumptech.glide.request.RequestOptions.bitmapTransform(BlurTransformation(25, 3)))
-                .placeholder(R.drawable.ic_music)
-                .error(R.drawable.ic_music)
-                .into(imgBackground)
-
-            if (!isUserPlaylist) {
-                isFavorite = dbHelper.isPlaylistFavorite(playlistId)
-                updateFavoriteIcon()
-            }
-        }
-    }
-
-    private fun loadSongsFromDatabase() {
-        if (playlistId == -1L) return
-        val songs = dbHelper.getSongsInPlaylist(playlistId)
-        songAdapter.submitList(songs)
-        txtSubtitle.text = "${songs.size} bài hát"
-    }
-
     private fun setupActions() {
         btnBack.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
         }
 
+        btnPlaylistOption.setOnClickListener { view ->
+            showPlaylistMenu(view)
+        }
+
         btnPlayAll.setOnClickListener {
             val songs = songAdapter.currentList
             if (songs.isNotEmpty()) {
-                // Logic phát toàn bộ
+                // Logic phát toàn bộ list nhạc
+                val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
+                mainActivity?.playSong(songs[0]) // Phát bài đầu tiên ví dụ
             }
         }
 
@@ -172,6 +118,132 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 dbHelper.toggleFavoritePlaylist(playlistId, isFavorite)
             }
         }
+    }
+
+    // --- HIỂN THỊ MENU CHO PLAYLIST (SỬA/XÓA) ---
+    private fun showPlaylistMenu(anchor: View) {
+        val popup = PopupMenu(requireContext(), anchor)
+        popup.menuInflater.inflate(R.menu.menu_playlist_detail, popup.menu)
+
+        // Chỉ hiện tùy chọn nếu là Playlist do User tạo (Type 0)
+        popup.menu.findItem(R.id.opt_edit_name)?.isVisible = isUserPlaylist
+        popup.menu.findItem(R.id.opt_delete_playlist)?.isVisible = isUserPlaylist
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.opt_edit_name -> {
+                    showEditNameDialog()
+                    true
+                }
+                R.id.opt_delete_playlist -> {
+                    showConfirmDeleteDialog()
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun showEditNameDialog() {
+        val builder = AlertDialog.Builder(requireContext())
+        builder.setTitle("Đổi tên Playlist")
+
+        val input = EditText(requireContext())
+        input.setText(txtTitle.text.toString())
+        input.setPadding(50, 40, 50, 40)
+        builder.setView(input)
+
+        builder.setPositiveButton("Lưu") { _, _ ->
+            val newName = input.text.toString().trim()
+            if (newName.isNotEmpty()) {
+                dbHelper.updatePlaylistName(playlistId, newName)
+                txtTitle.text = newName
+                Toast.makeText(requireContext(), "Đã đổi tên!", Toast.LENGTH_SHORT).show()
+            }
+        }
+        builder.setNegativeButton("Hủy", null)
+        builder.show()
+    }
+
+    private fun showConfirmDeleteDialog() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Xóa Playlist")
+            .setMessage("Bạn có chắc chắn muốn xóa playlist này không?")
+            .setPositiveButton("Xóa") { _, _ ->
+                val success = dbHelper.deletePlaylist(playlistId)
+                if (success) {
+                    Toast.makeText(requireContext(), "Đã xóa playlist", Toast.LENGTH_SHORT).show()
+                    requireActivity().onBackPressedDispatcher.onBackPressed()
+                }
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    // --- HIỂN THỊ MENU CHO TỪNG BÀI HÁT (XÓA BÀI KHỎI PLAYLIST) ---
+    private fun showSongOptions(song: Song) {
+        val dialog = BottomSheetDialog(requireContext())
+        val view = layoutInflater.inflate(R.layout.layout_song_options_bottom_sheet, null)
+
+        val imgSongDetail = view.findViewById<ImageView>(R.id.imgSongDetail)
+        val tvSongNameDetail = view.findViewById<TextView>(R.id.tvSongNameDetail)
+        val tvArtistDetail = view.findViewById<TextView>(R.id.tvArtistDetail)
+        val btnRemove = view.findViewById<LinearLayout>(R.id.btnRemoveFromPlaylist)
+
+        tvSongNameDetail.text = song.title
+        tvArtistDetail.text = song.artist
+
+        Glide.with(this).load(song.coverPath).placeholder(R.drawable.ic_music).into(imgSongDetail)
+
+        btnRemove.setOnClickListener {
+            dbHelper.removeSongFromPlaylist(playlistId, song.id)
+            loadSongsFromDatabase()
+            dialog.dismiss()
+            Toast.makeText(requireContext(), "Đã xóa bài hát khỏi playlist", Toast.LENGTH_SHORT).show()
+        }
+
+        dialog.setContentView(view)
+        dialog.show()
+    }
+
+    private fun getArgumentsData() {
+        arguments?.let {
+            playlistId = it.getLong("playlist_id", -1L)
+            isUserPlaylist = it.getBoolean("is_user_playlist", true)
+            txtTitle.text = it.getString("playlist_name", "Playlist")
+            val coverPath = it.getString("playlist_cover_path")
+
+            Glide.with(this)
+                .load(coverPath)
+                .centerCrop()
+                .transform(RoundedCorners(24))
+                .placeholder(R.drawable.ic_music)
+                .error(R.drawable.ic_music)
+                .into(imgCover)
+
+            Glide.with(this)
+                .load(coverPath)
+                .apply(RequestOptions.bitmapTransform(BlurTransformation(25, 3)))
+                .placeholder(R.drawable.ic_music)
+                .error(R.drawable.ic_music)
+                .into(imgBackground)
+
+            if (!isUserPlaylist) {
+                isFavorite = dbHelper.isPlaylistFavorite(playlistId)
+                updateFavoriteIcon()
+            }
+
+            // Ẩn nút Option nếu là playlist hệ thống không được sửa
+            btnPlaylistOption.visibility = if (isUserPlaylist) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun loadSongsFromDatabase() {
+        if (playlistId == -1L) return
+        val songs = dbHelper.getSongsInPlaylist(playlistId)
+        songAdapter.submitList(songs)
+        txtSubtitle.text = "${songs.size} bài hát"
     }
 
     private fun updateActionButton() {

@@ -1247,5 +1247,41 @@ class SongDatabaseHelper(context: Context) :
     // 4. Xóa sạch lịch sử
     fun clearSearchHistory() {
         writableDatabase.delete(TABLE_SEARCH_HISTORY, null, null)
+    }// --- 1. CẬP NHẬT TÊN PLAYLIST ---
+    fun updatePlaylistName(id: Long, newName: String): Boolean {
+        val db = this.writableDatabase
+        val values = ContentValues().apply {
+            put(COL_PLAYLIST_NAME, newName)
+        }
+        val rows = db.update(TABLE_PLAYLISTS, values, "$COL_PLAYLIST_ID = ?", arrayOf(id.toString()))
+        return rows > 0
+    }
+
+    // --- 2. XÓA PLAYLIST (HÀM NÀY SẼ GỌI TRỰC TIẾP TỪ DIALOG XÁC NHẬN) ---
+    // Lưu ý: Bạn đã có một hàm deletePlaylist ở giữa file, nhưng hãy đảm bảo
+    // nó xóa sạch cả ảnh bìa (coverPath) trong bộ nhớ máy như hàm dưới đây:
+    fun deletePlaylistPermanently(playlistId: Long): Boolean {
+        val db = writableDatabase
+        var coverPath: String? = null
+
+        // Bước A: Lấy đường dẫn ảnh để xóa file vật lý
+        db.query(TABLE_PLAYLISTS, arrayOf(COL_PLAYLIST_COVER_PATH),
+            "$COL_PLAYLIST_ID = ?", arrayOf(playlistId.toString()), null, null, null).use { cursor ->
+            if (cursor.moveToFirst()) {
+                coverPath = cursor.getString(0)
+            }
+        }
+
+        // Bước B: Xóa trong Database
+        // Do có ON DELETE CASCADE ở bảng trung gian nên bài hát trong playlist sẽ tự động rời khỏi playlist
+        val deletedRows = db.delete(TABLE_PLAYLISTS, "$COL_PLAYLIST_ID = ?", arrayOf(playlistId.toString()))
+
+        // Bước C: Xóa file ảnh khỏi bộ nhớ điện thoại
+        coverPath?.let { path ->
+            val file = java.io.File(path)
+            if (file.exists()) file.delete()
+        }
+
+        return deletedRows > 0
     }
 }

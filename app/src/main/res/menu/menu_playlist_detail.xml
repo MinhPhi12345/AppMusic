@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/opt_edit_name"
+        android:title="Đổi tên Playlist" />
+    <item
+        android:id="@+id/opt_delete_playlist"
+        android:title="Xóa Playlist này" />
+</menu>
