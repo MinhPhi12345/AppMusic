@@ -2,8 +2,6 @@ package com.example.project.fragment
 
 import android.os.Bundle
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -12,7 +10,6 @@ import com.example.project.activity.MainActivity
 import com.example.project.adapter.SongAdapter
 import com.example.project.adapter.ArtistAdapter
 import com.example.project.database.SongDatabaseHelper
-import com.google.android.material.switchmaterial.SwitchMaterial
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
@@ -70,7 +67,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             songAdapter.setPlayingSongId(it.id)
         }
 
-        setupDarkMode(view)
+        // Đã xóa phần gọi setupDarkMode() ở đây
     }
 
     fun updatePlayingSong(songId: Long) {
@@ -82,16 +79,5 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
-    private fun setupDarkMode(view: View) {
-        val sharedPref = requireContext().getSharedPreferences("AppSettings", AppCompatActivity.MODE_PRIVATE)
-        val switchTheme: SwitchMaterial = view.findViewById(R.id.switchTheme)
-        switchTheme.isChecked = sharedPref.getBoolean("darkMode", false)
-
-        switchTheme.setOnCheckedChangeListener { _, isChecked ->
-            AppCompatDelegate.setDefaultNightMode(
-                if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-            )
-            sharedPref.edit().putBoolean("darkMode", isChecked).apply()
-        }
-    }
+    // Đã xóa toàn bộ hàm setupDarkMode() và các import không cần thiết
 }

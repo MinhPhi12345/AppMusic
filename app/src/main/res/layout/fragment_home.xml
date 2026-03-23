@@ -13,19 +13,6 @@
         android:orientation="vertical"
         android:paddingBottom="100dp">
 
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchTheme"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Dark Mode"
-            android:textColor="?android:attr/textColorSecondary"
-            android:checked="true"
-            android:layout_marginTop="16dp"
-            android:layout_marginStart="16dp"
-            app:thumbTint="#7C4DFF"
-            app:trackTint="?android:attr/textColorSecondary"
-            android:textSize="14sp"/>
-
         <TextView
             android:id="@+id/tvTrendingTitle"
             android:layout_width="wrap_content"

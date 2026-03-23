@@ -10,13 +10,15 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.example.project.R
 import com.example.project.database.UserDatabaseHelper
 import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.google.android.material.switchmaterial.SwitchMaterial
+
+// Đã xóa import SwitchMaterial gây lỗi
 
 class HomeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // --- BƯỚC 1: KIỂM TRA CHẾ ĐỘ TỐI ---
-        val themePref = getSharedPreferences("ThemePrefs", MODE_PRIVATE)
-        val isDarkModeSaved = themePref.getBoolean("isDarkMode", true)
+        // Đã sửa "ThemePrefs" thành "AppPrefs" để đồng bộ với toàn bộ app
+        val themePref = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val isDarkModeSaved = themePref.getBoolean("isDarkMode", false)
 
         if (isDarkModeSaved) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
@@ -31,21 +33,10 @@ class HomeActivity : AppCompatActivity() {
         val txtWelcome: TextView = findViewById(R.id.txtWelcome)
         val btnLogout: ImageButton = findViewById(R.id.btnLogout)
         val bottomNav: BottomNavigationView = findViewById(R.id.bottom_navigation)
-        val switchTheme: SwitchMaterial? = findViewById(R.id.switchTheme)
+        // Đã xóa dòng ánh xạ switchTheme
 
-        // --- BƯỚC 2: XỬ LÝ LOGIC NÚT SWITCH ---
-        switchTheme?.isChecked = isDarkModeSaved
-        switchTheme?.setOnCheckedChangeListener { _, isChecked ->
-            val editor = themePref.edit()
-            if (isChecked) {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-                editor.putBoolean("isDarkMode", true)
-            } else {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                editor.putBoolean("isDarkMode", false)
-            }
-            editor.apply()
-        }
+        // --- BƯỚC 2: XỬ LÝ LOGIC NÚT SWITCH (ĐÃ XÓA) ---
+        // Toàn bộ logic lắng nghe sự kiện của switchTheme đã được gỡ bỏ để trị dứt điểm lỗi crash
 
         // Khởi tạo Database và thông tin User
         val userDb = UserDatabaseHelper(this)

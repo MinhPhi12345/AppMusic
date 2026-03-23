@@ -1,5 +1,6 @@
 package com.example.project.activity
 
+import android.content.Context // Đã thêm import này
 import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Bundle
@@ -8,6 +9,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate // Đã thêm import này
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
@@ -46,6 +48,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // --- BẮT ĐẦU PHẦN THÊM LOGIC DARK MODE ---
+        // Đọc trạng thái giao diện đã lưu ngay khi app vừa mở
+        val sharedPreferences = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        val isDarkMode = sharedPreferences.getBoolean("isDarkMode", false)
+
+        // Áp dụng Theme trước khi gọi super.onCreate và setContentView
+        if (isDarkMode) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        } else {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        }
+        // --- KẾT THÚC PHẦN THÊM LOGIC DARK MODE ---
+
         super.onCreate(savedInstanceState)
 
         val userDb = UserDatabaseHelper(this)
