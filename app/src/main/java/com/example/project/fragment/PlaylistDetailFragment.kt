@@ -16,6 +16,8 @@ import com.example.project.adapter.SongAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.dialog.ManagePlaylistSongsDialog
 import com.example.project.model.Playlist
+import com.example.project.model.Song
+import com.google.android.material.bottomsheet.BottomSheetDialog
 
 class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
@@ -59,26 +61,56 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         rcvSongs = view.findViewById(R.id.rcvSongs)
     }
 
-    // --- PHẦN SỬA ĐỔI QUAN TRỌNG NHẤT Ở ĐÂY ---
     private fun setupRecyclerView() {
         songAdapter = SongAdapter(
             showNumber = true,
-            isPlaylistView = true, // THÊM DÒNG NÀY: Để kích hoạt giao diện ảnh bên trái
+            isPlaylistView = true,
             onSongClick = { song ->
                 val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
                 mainActivity?.playSong(song)
                 Toast.makeText(requireContext(), "Đang phát: ${song.title}", Toast.LENGTH_SHORT).show()
             },
+            // --- SỬA CHỖ NÀY ĐỂ HIỆN BOTTOM SHEET ---
             onMoreClick = { song, view ->
-                // TODO: Hiện PopupMenu
+                showSongOptions(song)
             }
         )
 
         rcvSongs.apply {
-            // Đảm bảo dùng LinearLayoutManager để xếp hàng dọc
             layoutManager = LinearLayoutManager(requireContext())
             adapter = songAdapter
         }
+    }
+
+    // --- THÊM HÀM HIỂN THỊ OPTIONS (CHỈ CÓ XÓA) ---
+    private fun showSongOptions(song: Song) {
+        val dialog = BottomSheetDialog(requireContext())
+        val view = layoutInflater.inflate(R.layout.layout_song_options_bottom_sheet, null)
+
+        val imgSongDetail = view.findViewById<ImageView>(R.id.imgSongDetail)
+        val tvSongNameDetail = view.findViewById<TextView>(R.id.tvSongNameDetail)
+        val tvArtistDetail = view.findViewById<TextView>(R.id.tvArtistDetail)
+        val btnRemove = view.findViewById<LinearLayout>(R.id.btnRemoveFromPlaylist)
+
+        tvSongNameDetail.text = song.title
+        tvArtistDetail.text = song.artist
+
+        com.bumptech.glide.Glide.with(this)
+            .load(song.coverPath)
+            .placeholder(R.drawable.ic_music)
+            .into(imgSongDetail)
+
+        btnRemove.setOnClickListener {
+            // Thực hiện xóa khỏi DB
+            dbHelper.removeSongFromPlaylist(playlistId, song.id)
+            // Load lại danh sách bài hát
+            loadSongsFromDatabase()
+            dialog.dismiss()
+            Toast.makeText(requireContext(), "Đã xóa bài hát", Toast.LENGTH_SHORT).show()
+        }
+
+        dialog.setContentView(view)
+        dialog.show()
     }
 
     private fun getArgumentsData() {
@@ -87,8 +119,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
             isUserPlaylist = it.getBoolean("is_user_playlist", true)
             txtTitle.text = it.getString("playlist_name", "Playlist")
             val coverPath = it.getString("playlist_cover_path")
-
-            android.util.Log.d("DEBUG_IMAGE", "Đường dẫn ảnh nhận được: $coverPath")
 
             com.bumptech.glide.Glide.with(this)
                 .load(coverPath)
