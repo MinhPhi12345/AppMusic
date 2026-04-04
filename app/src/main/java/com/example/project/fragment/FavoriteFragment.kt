@@ -55,6 +55,7 @@ class FavoriteFragment : Fragment() {
     private fun setupRecyclerViews() {
         // 1. Khởi tạo Song Adapter với logic phát nhạc
         songAdapter = SongAdapter(
+            isPlaylistView = true, // <--- THÊM DÒNG NÀY ĐỂ HIỂN THỊ DẠNG DANH SÁCH DỌC NHỎ GỌN NHƯ TRONG PLAYLIST
             onSongClick = { song ->
                 // Gọi hàm phát nhạc từ MainActivity
                 (requireActivity() as? com.example.project.activity.MainActivity)?.playSong(song)

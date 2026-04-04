@@ -72,11 +72,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             snapHelper.attachToRecyclerView(recyclerTrending)
         }
 
+        // Lấy danh sách bài hát từ Database
         val listTrending = dbHelper.getAllSongs()
 
         songAdapter = SongAdapter(
             onSongClick = { song ->
-                (activity as? MainActivity)?.playSong(song)
+                // SỬA: Truyền thêm listTrending vào playSong để MainActivity biết danh sách chờ để Next/Prev
+                (activity as? MainActivity)?.playSong(song, listTrending)
             }
         )
         recyclerTrending.adapter = songAdapter

@@ -9,6 +9,7 @@ import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.project.R
 import com.example.project.activity.MainActivity
 import com.example.project.adapter.SongAdapter
 import com.example.project.adapter.HistoryAdapter
@@ -42,36 +43,40 @@ class SearchFragment : Fragment() {
         setupHistoryAdapter()
         setupSearchLogic()
 
-        // Load lịch sử lần đầu khi mở trang
         refreshHistoryUI()
     }
 
     private fun setupSearchAdapter() {
-        // FIX: Gọi playSong từ MainActivity để phát nhạc khi nhấn vào kết quả
-        searchAdapter = SongAdapter(onSongClick = { song ->
-            (activity as? MainActivity)?.playSong(song)
+        // ĐÃ SỬA: Cập nhật logic phát nhạc để nhận diện danh sách kết quả tìm kiếm
+        searchAdapter = SongAdapter(
+            isPlaylistView = true, // Gợi ý: Dạng list dọc thường đẹp hơn trong trang Search
+            onSongClick = { song ->
+                // Lấy danh sách kết quả đang hiển thị trên màn hình
+                val searchResults = searchAdapter.currentList
 
-            // TÙY CHỌN: Nhấn vào bài hát cũng lưu tên bài đó vào lịch sử
-            dbHelper.insertSearchHistory(song.title)
-            refreshHistoryUI()
-        })
+                // Gửi bài hát kèm theo danh sách kết quả sang MainActivity
+                (activity as? MainActivity)?.playSong(song, searchResults)
+
+                // Lưu vào lịch sử tìm kiếm
+                dbHelper.insertSearchHistory(song.title)
+                refreshHistoryUI()
+            }
+        )
 
         binding.rvSearchResults.apply {
             adapter = searchAdapter
-            layoutManager = GridLayoutManager(requireContext(), 2)
+            // Nếu bạn muốn 2 cột thì giữ GridLayout, nếu muốn 1 hàng 1 bài thì đổi sang LinearLayoutManager
+            layoutManager = LinearLayoutManager(requireContext())
         }
     }
 
     private fun setupHistoryAdapter() {
-        // Khởi tạo adapter cho phần "Tìm kiếm gần đây"
         historyAdapter = HistoryAdapter(
             historyList = mutableListOf(),
             onItemClick = { keyword ->
-                // Khi nhấn vào từ khóa cũ: Tự điền vào ô Search và thực hiện tìm kiếm
                 binding.searchView.setQuery(keyword, true)
             },
             onDeleteClick = { keyword ->
-                // Khi nhấn nút X: Xóa trong DB và load lại UI
                 dbHelper.deleteHistoryItem(keyword)
                 refreshHistoryUI()
             }
@@ -82,7 +87,6 @@ class SearchFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
         }
 
-        // Nút Xóa tất cả
         binding.tvClearAll.setOnClickListener {
             dbHelper.clearSearchHistory()
             refreshHistoryUI()
@@ -94,7 +98,6 @@ class SearchFragment : Fragment() {
         if (historyList.isEmpty()) {
             binding.llRecentSearch.visibility = View.GONE
         } else {
-            // Chỉ hiện lịch sử khi Search đang trống
             if (binding.searchView.query.isNullOrEmpty()) {
                 binding.llRecentSearch.visibility = View.VISIBLE
             }
@@ -107,10 +110,8 @@ class SearchFragment : Fragment() {
             override fun onQueryTextSubmit(query: String?): Boolean {
                 val text = query?.trim() ?: ""
                 if (text.isNotEmpty()) {
-                    // LƯU VÀO DATABASE KHI NHẤN NÚT SEARCH TRÊN BÀN PHÍM
                     dbHelper.insertSearchHistory(text)
                     refreshHistoryUI()
-
                     binding.searchView.clearFocus()
                 }
                 return true
@@ -120,7 +121,6 @@ class SearchFragment : Fragment() {
                 val query = newText?.trim() ?: ""
 
                 if (query.isNotEmpty()) {
-                    // ĐANG GÕ: Ẩn Gợi ý & Lịch sử, Hiện Kết quả
                     binding.llMainContent.visibility = View.GONE
                     binding.llRecentSearch.visibility = View.GONE
                     binding.rvSearchResults.visibility = View.VISIBLE
@@ -128,7 +128,6 @@ class SearchFragment : Fragment() {
                     val results = dbHelper.searchSongs(query)
                     searchAdapter.submitList(ArrayList(results))
                 } else {
-                    // TRỐNG: Hiện lại nội dung chính & Lịch sử
                     binding.llMainContent.visibility = View.VISIBLE
                     binding.rvSearchResults.visibility = View.GONE
                     searchAdapter.submitList(null)
@@ -137,6 +136,16 @@ class SearchFragment : Fragment() {
                 return true
             }
         })
+    }
+
+    // ĐÃ THÊM: Đồng bộ màu sắc bài đang phát khi tìm kiếm
+    fun updatePlayingSong(songId: Long) {
+        if (::searchAdapter.isInitialized) {
+            searchAdapter.setPlayingSongId(songId)
+            view?.post {
+                searchAdapter.notifyDataSetChanged()
+            }
+        }
     }
 
     override fun onDestroyView() {

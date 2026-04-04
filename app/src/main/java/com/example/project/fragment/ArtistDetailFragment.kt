@@ -46,18 +46,22 @@ class ArtistDetailFragment : Fragment(R.layout.fragment_artist_detail) {
             parentFragmentManager.popBackStack()
         }
 
-        // 4. Thiết lập RecyclerView hiển thị danh sách bài hát
+        // 4. Lấy bài hát từ DB trước để chuẩn bị danh sách phát
+        val listSongs = dbHelper.getSongsByArtist(artistName)
+
+        // 5. Thiết lập RecyclerView hiển thị danh sách bài hát
         songAdapter = SongAdapter(
+            isPlaylistView = true, // Thêm cái này nếu bạn muốn giao diện danh sách dọc gọn gàng
             onSongClick = { song ->
-                (activity as? MainActivity)?.playSong(song)
+                // ĐÃ SỬA: Truyền thêm 'listSongs' (danh sách bài của nghệ sĩ này) vào playSong
+                (activity as? MainActivity)?.playSong(song, listSongs)
             }
         )
 
         rcvSongs.layoutManager = LinearLayoutManager(requireContext())
         rcvSongs.adapter = songAdapter
 
-        // 5. Lấy bài hát từ DB theo tên nghệ sĩ và đổ vào adapter
-        val listSongs = dbHelper.getSongsByArtist(artistName)
+        // Đổ dữ liệu vào adapter
         songAdapter.submitList(ArrayList(listSongs))
 
         // Cập nhật trạng thái màu sắc nếu bài hát đang phát

@@ -1,15 +1,17 @@
 package com.example.project.activity
 
-import android.content.Context // Đã thêm import này
+import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate // Đã thêm import này
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.fragment.app.Fragment
 import com.bumptech.glide.Glide
@@ -45,23 +47,27 @@ class MainActivity : AppCompatActivity() {
     companion object {
         var mediaPlayer: MediaPlayer? = null
         var currentPlayingSong: Song? = null
+
+        // --- QUẢN LÝ DANH SÁCH NHẠC ĐANG PHÁT ---
+        var currentSongList: List<Song> = listOf()
+        var instance: MainActivity? = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // --- BẮT ĐẦU PHẦN THÊM LOGIC DARK MODE ---
-        // Đọc trạng thái giao diện đã lưu ngay khi app vừa mở
+        // --- LOGIC DARK MODE ---
         val sharedPreferences = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
         val isDarkMode = sharedPreferences.getBoolean("isDarkMode", false)
 
-        // Áp dụng Theme trước khi gọi super.onCreate và setContentView
         if (isDarkMode) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         } else {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         }
-        // --- KẾT THÚC PHẦN THÊM LOGIC DARK MODE ---
 
         super.onCreate(savedInstanceState)
+
+        // Cấp quyền cho instance ngay khi tạo
+        instance = this
 
         val userDb = UserDatabaseHelper(this)
         if (userDb.getCurrentUser() == null) {
@@ -93,7 +99,6 @@ class MainActivity : AppCompatActivity() {
         txtMiniCurrentTime = findViewById(R.id.txtMiniCurrentTime)
         btnMiniNext = findViewById(R.id.btnMiniNext)
 
-        // Không cho người dùng kéo SeekBar ở MiniPlayer (chỉ để xem)
         miniSeekBar.setOnTouchListener { _, _ -> true }
 
         if (currentPlayingSong != null) {
@@ -106,10 +111,14 @@ class MainActivity : AppCompatActivity() {
     private val updateSeekBarTask = object : Runnable {
         override fun run() {
             mediaPlayer?.let {
-                if (it.isPlaying) {
-                    miniSeekBar.progress = it.currentPosition
-                    txtMiniCurrentTime.text = formatTime(it.currentPosition)
-                    handler.postDelayed(this, 1000)
+                try {
+                    if (it.isPlaying) {
+                        miniSeekBar.progress = it.currentPosition
+                        txtMiniCurrentTime.text = formatTime(it.currentPosition)
+                        handler.postDelayed(this, 1000)
+                    }
+                } catch (e: Exception) {
+                    // Tránh crash nếu mediaPlayer bị reset bất ngờ
                 }
             }
         }
@@ -127,35 +136,67 @@ class MainActivity : AppCompatActivity() {
     }
 
     // --- HÀM PHÁT NHẠC CHÍNH ---
-    fun playSong(song: Song) {
+    fun playSong(song: Song, newList: List<Song>? = null) {
         currentPlayingSong = song
+
+        // Cập nhật danh sách phát mới nếu có truyền vào
+        newList?.let {
+            currentSongList = it
+        }
+
+        // 1. Dừng ngay lập tức các tiến trình update UI
         handler.removeCallbacks(updateSeekBarTask)
 
-        mediaPlayer?.stop()
-        mediaPlayer?.release()
-
         try {
-            mediaPlayer = MediaPlayer().apply {
+            // 2. Khởi tạo hoặc Reset MediaPlayer một cách an toàn
+            if (mediaPlayer == null) {
+                mediaPlayer = MediaPlayer()
+            } else {
+                mediaPlayer?.stop()
+                mediaPlayer?.reset() // QUAN TRỌNG: reset để nạp bài mới mà không làm hỏng object
+            }
+
+            mediaPlayer?.apply {
                 setDataSource(song.audioPath)
                 prepare()
                 start()
+
                 miniSeekBar.max = duration
                 miniSeekBar.progress = 0
 
                 setOnCompletionListener {
-                    btnMiniPlayPause.setImageResource(R.drawable.ic_play)
-                    handler.removeCallbacks(updateSeekBarTask)
+                    playNextSong()
                 }
             }
+
             updateMiniPlayerUI()
             startSeekBarUpdate()
             updateSongColorInFragment(song.id)
+
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e("PLAY_ERROR", "Lỗi phát nhạc: ${e.message}")
+            Toast.makeText(this, "Không thể phát bài hát này", Toast.LENGTH_SHORT).show()
         }
     }
 
-    // Cập nhật màu tím cho bài hát đang phát ở mọi màn hình
+    fun playNextSong() {
+        if (currentSongList.isEmpty()) return
+        val currentIndex = currentSongList.indexOfFirst { it.id == currentPlayingSong?.id }
+        if (currentIndex != -1) {
+            val nextIndex = (currentIndex + 1) % currentSongList.size
+            playSong(currentSongList[nextIndex])
+        }
+    }
+
+    fun playPreviousSong() {
+        if (currentSongList.isEmpty()) return
+        val currentIndex = currentSongList.indexOfFirst { it.id == currentPlayingSong?.id }
+        if (currentIndex != -1) {
+            val prevIndex = if (currentIndex <= 0) currentSongList.size - 1 else currentIndex - 1
+            playSong(currentSongList[prevIndex])
+        }
+    }
+
     fun updateSongColorInFragment(songId: Long) {
         supportFragmentManager.fragments.forEach { fragment ->
             if (fragment != null && fragment.isVisible) {
@@ -165,10 +206,6 @@ class MainActivity : AppCompatActivity() {
                     is SongsFragment -> fragment.updatePlayingSong(songId)
                     is PlaylistDetailFragment -> fragment.updatePlayingSong(songId)
                     is ArtistDetailFragment -> fragment.updatePlayingSong(songId)
-                    is SearchFragment -> {
-                        // Nếu SearchFragment có hàm update màu thì gọi ở đây
-                        // (Bạn có thể thêm hàm updatePlayingSong vào SearchFragment giống HomeFragment)
-                    }
                 }
             }
         }
@@ -192,41 +229,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupMiniPlayerEvents() {
-        // Nhấn vào Mini Player để mở màn hình chi tiết bài hát
         miniPlayerLayout.setOnClickListener {
             val song = currentPlayingSong ?: return@setOnClickListener
             val intent = Intent(this, SongDetailActivity::class.java).apply {
                 putExtra("id", song.id)
-                putExtra("title", song.title)
-                putExtra("artist", song.artist)
-                putExtra("coverPath", song.coverPath)
-                putExtra("audioPath", song.audioPath)
-                putExtra("lyrics", song.lyrics)
-                putExtra("isFavorite", song.isFavorite)
             }
             startActivity(intent)
             overridePendingTransition(R.anim.slide_in_up, R.anim.no_animation)
         }
 
-        // Nút Play/Pause ở Mini Player
         btnMiniPlayPause.setOnClickListener {
             mediaPlayer?.let {
-                if (it.isPlaying) {
-                    it.pause()
-                    handler.removeCallbacks(updateSeekBarTask)
-                } else {
-                    it.start()
-                    startSeekBarUpdate()
-                }
-                updateMiniPlayerUI()
-                currentPlayingSong?.let { song -> updateSongColorInFragment(song.id) }
+                try {
+                    if (it.isPlaying) {
+                        it.pause()
+                        handler.removeCallbacks(updateSeekBarTask)
+                    } else {
+                        it.start()
+                        startSeekBarUpdate()
+                    }
+                    updateMiniPlayerUI()
+                    currentPlayingSong?.let { song -> updateSongColorInFragment(song.id) }
+                } catch (e: Exception) {}
             }
+        }
+
+        btnMiniNext.setOnClickListener {
+            playNextSong()
         }
     }
 
     private fun setupBottomNav() {
         bottomNav.setOnItemSelectedListener { item ->
-            // Khi chuyển tab chính, xóa hết các trang Detail trong BackStack
             supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
 
             val fragment = when (item.itemId) {
@@ -249,7 +283,6 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
-    // Mở trang chi tiết Playlist
     fun openPlaylistDetail(playlistId: Long, playlistName: String, isUserPlaylist: Boolean, playlistCoverPath: String?) {
         val fragment = PlaylistDetailFragment().apply {
             arguments = Bundle().apply {
@@ -266,7 +299,6 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
-    // Mở trang chi tiết Nghệ sĩ
     fun openArtistDetail(name: String, imagePath: String?) {
         val fragment = ArtistDetailFragment().apply {
             arguments = Bundle().apply {
@@ -274,7 +306,6 @@ class MainActivity : AppCompatActivity() {
                 putString("artist_image", imagePath)
             }
         }
-
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, R.anim.fade_out, R.anim.fade_in, R.anim.slide_out_right)
             .replace(R.id.fragment_container, fragment)
@@ -293,6 +324,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(updateSeekBarTask)
+        mediaPlayer?.release()
+        mediaPlayer = null
+        instance = null
         super.onDestroy()
     }
 }

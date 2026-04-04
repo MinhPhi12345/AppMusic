@@ -74,8 +74,11 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
             showNumber = true,
             isPlaylistView = true,
             onSongClick = { song ->
+                // ĐÃ SỬA: Gửi kèm toàn bộ danh sách bài hát trong Playlist này để có thể Next/Prev
+                val currentSongs = songAdapter.currentList
                 val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
-                mainActivity?.playSong(song)
+                mainActivity?.playSong(song, currentSongs)
+
                 Toast.makeText(requireContext(), "Đang phát: ${song.title}", Toast.LENGTH_SHORT).show()
             },
             onMoreClick = { song, view ->
@@ -101,9 +104,9 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         btnPlayAll.setOnClickListener {
             val songs = songAdapter.currentList
             if (songs.isNotEmpty()) {
-                // Logic phát toàn bộ list nhạc
+                // ĐÃ SỬA: Phát bài đầu tiên và gửi kèm cả danh sách Playlist
                 val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
-                mainActivity?.playSong(songs[0]) // Phát bài đầu tiên ví dụ
+                mainActivity?.playSong(songs[0], songs)
             }
         }
 
@@ -125,7 +128,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         val popup = PopupMenu(requireContext(), anchor)
         popup.menuInflater.inflate(R.menu.menu_playlist_detail, popup.menu)
 
-        // Chỉ hiện tùy chọn nếu là Playlist do User tạo (Type 0)
         popup.menu.findItem(R.id.opt_edit_name)?.isVisible = isUserPlaylist
         popup.menu.findItem(R.id.opt_delete_playlist)?.isVisible = isUserPlaylist
 
@@ -234,7 +236,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 updateFavoriteIcon()
             }
 
-            // Ẩn nút Option nếu là playlist hệ thống không được sửa
             btnPlaylistOption.visibility = if (isUserPlaylist) View.VISIBLE else View.GONE
         }
     }

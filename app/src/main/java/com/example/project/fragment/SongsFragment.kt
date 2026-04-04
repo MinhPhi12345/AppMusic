@@ -33,14 +33,17 @@ class SongsFragment : Fragment() {
 
         dbHelper = SongDatabaseHelper(requireContext())
 
-        // Trong SongsFragment.kt
+        // 1. Khởi tạo adapter
         songAdapter = SongAdapter(
-            showNumber = false, // Tab bài hát thì KHÔNG hiện số
+            showNumber = false,
+            isPlaylistView = true, // THÊM: Hiện dạng danh sách ngang cho đẹp và đồng bộ
             onSongClick = { song ->
-                (activity as? MainActivity)?.playSong(song)
+                // ĐÃ SỬA: Lấy toàn bộ danh sách hiện tại từ Adapter để gửi cho MainActivity
+                val allSongs = songAdapter.currentList
+                (activity as? MainActivity)?.playSong(song, allSongs)
             },
             onMoreClick = { song, view ->
-                // Logic menu
+                // Logic menu (Xóa, thêm vào playlist...)
             }
         )
 
@@ -56,7 +59,6 @@ class SongsFragment : Fragment() {
     fun updatePlayingSong(songId: Long) {
         if (::songAdapter.isInitialized) {
             songAdapter.setPlayingSongId(songId)
-            // Dòng này cực kỳ quan trọng: Ép RecyclerView vẽ lại ngay lập tức
             view?.post {
                 songAdapter.notifyDataSetChanged()
             }
@@ -65,15 +67,16 @@ class SongsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        loadSongs() // Load danh sách từ DB lên trước
+        loadSongs()
 
-        // CẬP NHẬT MÀU NGAY LÚC NÀY
+        // Cập nhật màu tím cho bài đang phát ngay khi quay lại tab
         MainActivity.currentPlayingSong?.let { song ->
             songAdapter.setPlayingSongId(song.id)
+            songAdapter.notifyDataSetChanged()
         }
     }
+
     private fun loadSongs() {
-        // Đổi lại cho đúng tên hàm trong DatabaseHelper của bạn
         val songs = dbHelper.getAllSongs()
         songAdapter.submitList(songs)
     }
