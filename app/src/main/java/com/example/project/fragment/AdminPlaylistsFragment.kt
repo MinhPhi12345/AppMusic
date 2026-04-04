@@ -116,14 +116,18 @@ class AdminPlaylistsFragment : Fragment() {
 
         val dialog = PlaylistDialog(
             context = requireContext(),
+            isBanner = false, // Mặc định khi tạo mới là chưa check
             onPickImage = { imageView ->
 
                 currentImageView = imageView
                 pickImageLauncher.launch("image/*")
             }
-        ) { name, _ ->   //ignore uri từ dialog
+        ) { name, _, isBannerChecked ->   // THÊM: Hứng kết quả isBannerChecked từ Dialog
 
-            db.insertPlaylist(name, selectedImageUri, type = 1)
+            // NẾU isBannerChecked = true THÌ TYPE = 1 (LÊN BANNER), NGƯỢC LẠI TYPE = 0
+            val playlistType = if (isBannerChecked) 1 else 0
+
+            db.insertPlaylist(name, selectedImageUri, type = playlistType)
             loadPlaylists()
         }
 
@@ -141,18 +145,23 @@ class AdminPlaylistsFragment : Fragment() {
             isEditMode = true,
             playlistName = playlist.name,
             coverUri = uri,
+            isBanner = (playlist.type == 1), // Nếu đang là type 1 thì tự động check cái hộp
             onPickImage = { imageView ->
 
                 currentImageView = imageView
                 pickImageLauncher.launch("image/*")
             }
-        ) { name, _ ->
+        ) { name, _, isBannerChecked ->  // THÊM: Hứng kết quả isBannerChecked từ Dialog
 
+            // 1. Cập nhật Tên và Ảnh bìa
             db.updatePlaylist(
                 playlist.id,
                 name,
                 selectedImageUri
             )
+
+            // 2. Cập nhật trạng thái Banner (Type) bằng hàm mới tạo
+            db.setPlaylistBannerStatus(playlist.id, isBannerChecked)
 
             loadPlaylists()
         }

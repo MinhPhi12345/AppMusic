@@ -12,8 +12,9 @@ class PlaylistDialog(
     private val isEditMode: Boolean = false,
     private val playlistName: String? = null,
     private val coverUri: Uri? = null,
+    private val isBanner: Boolean = false, // THÊM: Truyền trạng thái banner cũ vào (nếu đang edit)
     private val onPickImage: (ImageView) -> Unit,
-    private val onSave: (String, Uri?) -> Unit
+    private val onSave: (String, Uri?, Boolean) -> Unit // THÊM: Truyền kết quả Checkbox về (Boolean)
 ) {
 
     fun show() {
@@ -22,11 +23,15 @@ class PlaylistDialog(
 
         val etName = view.findViewById<EditText>(R.id.etPlaylistName)
         val imgCover = view.findViewById<ImageView>(R.id.imgPlaylistCover)
-        val btnChoose = view.findViewById<Button>(R.id.btnChoosePlaylistImage) // Thêm nút này
+        val btnChoose = view.findViewById<Button>(R.id.btnChoosePlaylistImage)
         val btnSave = view.findViewById<Button>(R.id.btnSave)
         val btnCancel = view.findViewById<Button>(R.id.btnCancel)
         val tvTitle = view.findViewById<TextView>(R.id.tvTitle)
         val tvSubtitle = view.findViewById<TextView>(R.id.tvSubtitle)
+
+        // THÊM: Ánh xạ CheckBox
+        val cbBanner = view.findViewById<CheckBox>(R.id.cbBanner)
+
         // Title
         if (isEditMode) {
             tvTitle.text = "Chỉnh sửa playlist"
@@ -35,6 +40,7 @@ class PlaylistDialog(
         }
 
         etName.setText(playlistName ?: "")
+        cbBanner.isChecked = isBanner // Đánh dấu sẵn nếu playlist này đang ở trên banner
 
         // Load ảnh cũ
         coverUri?.let {
@@ -62,7 +68,9 @@ class PlaylistDialog(
                 etName.error = "Nhập tên playlist"
                 return@setOnClickListener
             }
-            onSave(name, null)
+
+            // THÊM: Gửi kèm trạng thái cbBanner.isChecked về nơi gọi Dialog
+            onSave(name, null, cbBanner.isChecked)
             dialog.dismiss()
         }
 

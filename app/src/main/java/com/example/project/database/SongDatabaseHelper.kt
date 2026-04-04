@@ -327,7 +327,7 @@ class SongDatabaseHelper(context: Context) :
                         val album =
                             cursor.getString(
                                 cursor.getColumnIndexOrThrow(COL_ALBUM)
-                        )
+                            )
                         val duration = cursor.getString(
                             cursor.getColumnIndexOrThrow(COL_DURATION))
 
@@ -1283,5 +1283,16 @@ class SongDatabaseHelper(context: Context) :
         }
 
         return deletedRows > 0
+    }
+
+    // --- BƯỚC 1: HÀM CẬP NHẬT TRẠNG THÁI BANNER ---
+    fun setPlaylistBannerStatus(playlistId: Long, isBanner: Boolean): Boolean {
+        val db = this.writableDatabase
+        val values = ContentValues().apply {
+            // Cập nhật type: 1 là lên banner (TYPE_SUGGESTED), 0 là bình thường (TYPE_USER)
+            put(COL_PLAYLIST_TYPE, if (isBanner) TYPE_SUGGESTED else TYPE_USER)
+        }
+        val rows = db.update(TABLE_PLAYLISTS, values, "$COL_PLAYLIST_ID = ?", arrayOf(playlistId.toString()))
+        return rows > 0
     }
 }

@@ -26,6 +26,37 @@
             android:paddingTop="20dp"
             android:paddingBottom="4dp"/>
 
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="75dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="8dp">
+
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/viewPagerBanner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabLayoutIndicator"
+                android:layout_width="match_parent"
+                android:layout_height="16dp"
+                android:background="@android:color/transparent"
+                app:tabBackground="@drawable/dot_selector"
+                app:tabGravity="center"
+                app:tabIndicatorHeight="0dp"
+                app:tabRippleColor="@null"
+                app:tabMinWidth="16dp"      app:tabMaxWidth="24dp"
+                app:tabPaddingStart="0dp"
+                app:tabPaddingEnd="0dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                android:layout_marginBottom="4dp"/>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
         <TextView
             android:id="@+id/tvTrendingTitle"
             android:layout_width="wrap_content"
@@ -35,7 +66,7 @@
             android:textColor="?android:attr/textColorPrimary"
             android:textStyle="bold"
             android:paddingStart="16dp"
-            android:paddingTop="16dp"
+            android:paddingTop="8dp"
             android:paddingBottom="12dp"/>
 
         <androidx.recyclerview.widget.RecyclerView

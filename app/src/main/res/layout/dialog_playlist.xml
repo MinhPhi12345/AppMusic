@@ -7,8 +7,6 @@
     android:background="#0F0F0F"
     android:padding="24dp">
 
-    <!-- Header -->
-
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="54dp"
@@ -34,7 +32,6 @@
         android:textColor="#AAAAAA"
         android:textSize="14sp" />
 
-    <!-- Tên playlist -->
     <TextView android:text="Tên playlist *" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -49,7 +46,6 @@
             android:textColor="#FFFFFF" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- Ảnh bìa playlist -->
     <TextView
         android:text="Ảnh bìa (tùy chọn)"
         android:textColor="#FFFFFF"
@@ -85,13 +81,21 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>
 
-    <!-- Buttons -->
+    <CheckBox
+        android:id="@+id/cbBanner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Đưa lên Banner trang chủ"
+        android:textColor="#FFFFFF"
+        android:buttonTint="#8B5CF6" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="end"
-        android:layout_marginTop="32dp">
+        android:layout_marginTop="24dp">
 
         <Button
             android:id="@+id/btnCancel"
