@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -133,12 +135,22 @@ class AdminSongsFragment : Fragment() {
         val etLyrics = view.findViewById<TextInputEditText>(R.id.etLyrics)
         val tvAudioName = view.findViewById<TextView>(R.id.tvAudioName)
         val imgPreview = view.findViewById<ImageView>(R.id.imgCoverPreview)
+        val spinnerGenre = view.findViewById<AutoCompleteTextView>(R.id.spinnerGenre)
 
         val btnChooseImage = view.findViewById<Button>(R.id.btnChooseImage)
         val btnChooseAudio = view.findViewById<Button>(R.id.btnChooseAudio)
         val btnClose = view.findViewById<ImageButton>(R.id.btnClose)
         val btnCancel = view.findViewById<Button>(R.id.btnCancel)
         val btnSave = view.findViewById<Button>(R.id.btnSave)
+
+        // Setup Dropdown Thể loại
+        val genres = listOf(
+            "Nhạc Trẻ", "Bolero", "Pop", "Rock", 
+            "EDM", "Hip Hop", "R&B", "Jazz", 
+            "Indie", "Acoustic", "Nhạc Phim", "Lofi"
+        )
+        val genreAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, genres)
+        spinnerGenre.setAdapter(genreAdapter)
 
         currentImageView = imgPreview
         currentAudioTextView = tvAudioName
@@ -160,6 +172,12 @@ class AdminSongsFragment : Fragment() {
             etArtist.setText(song.artist)
             etAlbum.setText(song.album ?: "")
             etLyrics.setText(song.lyrics ?: "")
+
+            // Lấy thể loại hiện tại của bài hát (lấy cái đầu tiên nếu có nhiều)
+            val currentGenres = db.getGenresForSong(song.id)
+            if (currentGenres.isNotEmpty()) {
+                spinnerGenre.setText(currentGenres[0], false)
+            }
 
             // HIỂN THỊ FILE NHẠC + THỜI LƯỢNG HIỆN TẠI
             if (!song.duration.isNullOrEmpty()) {
@@ -199,6 +217,7 @@ class AdminSongsFragment : Fragment() {
             val artist = etArtist.text.toString().trim()
             val album = etAlbum.text.toString().trim()
             val lyrics = etLyrics.text.toString().trim()
+            val selectedGenre = spinnerGenre.text.toString().trim()
 
             if (title.isEmpty() || artist.isEmpty()) {
                 Toast.makeText(requireContext(), "Nhập thiếu thông tin", Toast.LENGTH_SHORT).show()
@@ -221,9 +240,18 @@ class AdminSongsFragment : Fragment() {
                     coverUri = selectedImageUri,
                     audioUri = selectedAudioUri
                 )
-                if (success) Toast.makeText(requireContext(), "Cập nhật thành công", Toast.LENGTH_SHORT).show()
+                if (success) {
+                    // Cập nhật thể loại
+                    if (selectedGenre.isNotEmpty()) {
+                        // Xóa các thể loại cũ (nếu muốn 1 bài 1 thể loại tại màn hình này)
+                        val oldGenres = db.getGenresForSong(song.id)
+                        for (old in oldGenres) db.removeGenreFromSong(song.id, old)
+                        db.addGenreToSong(song.id, selectedGenre)
+                    }
+                    Toast.makeText(requireContext(), "Cập nhật thành công", Toast.LENGTH_SHORT).show()
+                }
             } else {
-                db.insertSong(
+                val newSongId = db.insertSong(
                     title = title,
                     artist = artist,
                     album = album.ifEmpty { null },
@@ -232,6 +260,9 @@ class AdminSongsFragment : Fragment() {
                     coverUri = selectedImageUri,
                     audioUri = selectedAudioUri
                 )
+                if (newSongId != -1L && selectedGenre.isNotEmpty()) {
+                    db.addGenreToSong(newSongId, selectedGenre)
+                }
                 Toast.makeText(requireContext(), "Thêm thành công", Toast.LENGTH_SHORT).show()
             }
 

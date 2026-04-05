@@ -90,6 +90,26 @@
                 android:textColor="#FFFFFF" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Thể loại -->
+        <TextView android:text="Thể loại" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_marginTop="16dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            app:boxStrokeColor="#555555"
+            app:boxBackgroundColor="#1E1E1E"
+            app:hintEnabled="false">
+            <AutoCompleteTextView
+                android:id="@+id/spinnerGenre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none"
+                android:hint="Chọn thể loại"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#AAAAAA"/>
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- File nhạc + Thời lượng -->
         <TextView
             android:text="File nhạc *"
