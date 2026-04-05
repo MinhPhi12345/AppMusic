@@ -15,7 +15,7 @@
         android:layout_height="22dp"
         android:layout_centerVertical="true"
         android:src="@drawable/ic_history"
-        app:tint="#B3B3B3" />
+        app:tint="?android:attr/textColorSecondary" />
 
     <TextView
         android:id="@+id/tvHistoryKeyword"
@@ -29,7 +29,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Tên bài hát hoặc ca sĩ"
-        android:textColor="#FFFFFF"
+        android:textColor="?android:attr/textColorPrimary"
         android:textSize="15sp" />
 
     <ImageView
@@ -41,6 +41,6 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:padding="8dp"
         android:src="@drawable/ic_close"
-        app:tint="#B3B3B3" />
+        app:tint="?android:attr/textColorSecondary" />
 
 </RelativeLayout>
