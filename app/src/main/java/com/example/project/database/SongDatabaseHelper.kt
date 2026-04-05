@@ -22,7 +22,7 @@ class SongDatabaseHelper(context: Context) :
     companion object {
         private const val TAG = "SongDatabaseHelper"
         private const val DATABASE_NAME = "music.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
 
         // Songs table
         private const val TABLE_SONGS = "songs"
@@ -54,11 +54,20 @@ class SongDatabaseHelper(context: Context) :
         const val TYPE_SUGGESTED = 1
         private const val COL_PS_POSITION = "position"
 
-        // THÊM VÀO ĐÂY: Search History table
+        // Search History table
         private const val TABLE_SEARCH_HISTORY = "search_history"
         private const val COL_HISTORY_ID = "history_id"
         private const val COL_HISTORY_KEYWORD = "keyword"
         private const val COL_HISTORY_TIMESTAMP = "timestamp"
+
+        // Genres tables
+        private const val TABLE_GENRES = "genres"
+        private const val COL_GENRE_ID = "genre_id"
+        private const val COL_GENRE_NAME = "genre_name"
+
+        private const val TABLE_SONG_GENRES = "song_genres"
+        private const val COL_SG_SONG_ID = "song_id"
+        private const val COL_SG_GENRE_ID = "genre_id"
 
     }
     private val appContext: Context = context.applicationContext
@@ -121,8 +130,7 @@ class SongDatabaseHelper(context: Context) :
         """.trimIndent()
             db.execSQL(createArtists)
 
-            // 5. THÊM MỚI: Bảng lịch sử tìm kiếm (search_history)
-            // Dùng UNIQUE cho keyword để tránh lưu trùng lặp từ khóa
+            // 5. Bảng lịch sử tìm kiếm (search_history)
             val createSearchHistory = """
         CREATE TABLE search_history (
             history_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -132,7 +140,28 @@ class SongDatabaseHelper(context: Context) :
         """.trimIndent()
             db.execSQL(createSearchHistory)
 
-            android.util.Log.d(TAG, "Đã tạo tất cả các bảng thành công (bao gồm artists và search_history)")
+            // 6. Bảng Thể loại (genres)
+            val createGenres = """
+                CREATE TABLE $TABLE_GENRES (
+                    $COL_GENRE_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                    $COL_GENRE_NAME TEXT UNIQUE NOT NULL
+                )
+            """.trimIndent()
+            db.execSQL(createGenres)
+
+            // 7. Bảng trung gian Bài hát - Thể loại (song_genres)
+            val createSongGenres = """
+                CREATE TABLE $TABLE_SONG_GENRES (
+                    $COL_SG_SONG_ID INTEGER,
+                    $COL_SG_GENRE_ID INTEGER,
+                    PRIMARY KEY($COL_SG_SONG_ID, $COL_SG_GENRE_ID),
+                    FOREIGN KEY($COL_SG_SONG_ID) REFERENCES $TABLE_SONGS($COL_ID) ON DELETE CASCADE,
+                    FOREIGN KEY($COL_SG_GENRE_ID) REFERENCES $TABLE_GENRES($COL_GENRE_ID) ON DELETE CASCADE
+                )
+            """.trimIndent()
+            db.execSQL(createSongGenres)
+
+            android.util.Log.d(TAG, "Đã tạo tất cả các bảng thành công")
 
         } catch (e: Exception) {
             android.util.Log.e(TAG, "Lỗi khi tạo database", e)
@@ -140,44 +169,8 @@ class SongDatabaseHelper(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Logic cho phiên bản rất cũ (nếu có)
-        if (oldVersion < 1) {
-            try {
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN $COL_COVER_PATH TEXT")
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN $COL_IS_FAVORITE INTEGER DEFAULT 0")
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN $COL_LYRICS TEXT")
-
-                db.execSQL("""
-                CREATE TABLE IF NOT EXISTS $TABLE_PLAYLISTS (
-                    $COL_PLAYLIST_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                    $COL_PLAYLIST_NAME TEXT NOT NULL,
-                    $COL_PLAYLIST_COVER_PATH TEXT,
-                    $COL_PLAYLIST_IS_FAVORITE INTEGER DEFAULT 0,
-                    $COL_PLAYLIST_TYPE INTEGER DEFAULT 0
-                )
-            """)
-
-                db.execSQL("""
-                CREATE TABLE IF NOT EXISTS $TABLE_PLAYLIST_SONGS (
-                    $COL_PS_PLAYLIST_ID INTEGER,
-                    $COL_PS_SONG_ID INTEGER,
-                    $COL_PS_POSITION INTEGER DEFAULT 0,
-                    PRIMARY KEY($COL_PS_PLAYLIST_ID, $COL_PS_SONG_ID)
-                )
-            """)
-
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN $COL_ALBUM TEXT")
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN $COL_AUDIO_PATH TEXT")
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN $COL_DURATION TEXT")
-            } catch (e: Exception) {
-                Log.e(TAG, "Lỗi nâng cấp v1", e)
-            }
-        }
-
-        // --- QUAN TRỌNG: NÂNG CẤP LÊN VERSION 2 ĐỂ HẾT CRASH ---
         if (oldVersion < 2) {
             try {
-                // Lệnh tạo bảng lịch sử tìm kiếm nếu máy khách chưa có
                 val createSearchHistory = """
                 CREATE TABLE IF NOT EXISTS $TABLE_SEARCH_HISTORY (
                     $COL_HISTORY_ID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -185,13 +178,113 @@ class SongDatabaseHelper(context: Context) :
                     $COL_HISTORY_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP
                 )
             """.trimIndent()
-
                 db.execSQL(createSearchHistory)
-                Log.i(TAG, "Đã nâng cấp database lên v2: Tạo bảng $TABLE_SEARCH_HISTORY thành công")
             } catch (e: Exception) {
-                Log.e(TAG, "Lỗi nâng cấp tạo bảng lịch sử", e)
+                Log.e(TAG, "Lỗi nâng cấp v2", e)
             }
         }
+
+        if (oldVersion < 3) {
+            try {
+                // Tạo các bảng thể loại nếu chưa có
+                db.execSQL("CREATE TABLE IF NOT EXISTS $TABLE_GENRES ($COL_GENRE_ID INTEGER PRIMARY KEY AUTOINCREMENT, $COL_GENRE_NAME TEXT UNIQUE NOT NULL)")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS $TABLE_SONG_GENRES (
+                        $COL_SG_SONG_ID INTEGER,
+                        $COL_SG_GENRE_ID INTEGER,
+                        PRIMARY KEY($COL_SG_SONG_ID, $COL_SG_GENRE_ID),
+                        FOREIGN KEY($COL_SG_SONG_ID) REFERENCES $TABLE_SONGS($COL_ID) ON DELETE CASCADE,
+                        FOREIGN KEY($COL_SG_GENRE_ID) REFERENCES $TABLE_GENRES($COL_GENRE_ID) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                Log.i(TAG, "Đã nâng cấp database lên v3: Thêm bảng thể loại")
+            } catch (e: Exception) {
+                Log.e(TAG, "Lỗi nâng cấp v3", e)
+            }
+        }
+    }
+
+    // --- QUẢN LÝ THỂ LOẠI ---
+
+    /**
+     * Gán thể loại cho bài hát. Nếu thể loại chưa tồn tại sẽ tự tạo mới.
+     */
+    fun addGenreToSong(songId: Long, genreName: String) {
+        val db = writableDatabase
+        val cleanGenre = genreName.trim()
+        if (cleanGenre.isEmpty()) return
+
+        // 1. Đảm bảo thể loại tồn tại trong bảng genres
+        val genreId: Long
+        val cursor = db.query(TABLE_GENRES, arrayOf(COL_GENRE_ID), "$COL_GENRE_NAME = ?", arrayOf(cleanGenre), null, null, null)
+        if (cursor.moveToFirst()) {
+            genreId = cursor.getLong(0)
+        } else {
+            val values = ContentValues().apply { put(COL_GENRE_NAME, cleanGenre) }
+            genreId = db.insert(TABLE_GENRES, null, values)
+        }
+        cursor.close()
+
+        // 2. Chèn vào bảng trung gian
+        if (genreId != -1L) {
+            val sgValues = ContentValues().apply {
+                put(COL_SG_SONG_ID, songId)
+                put(COL_SG_GENRE_ID, genreId)
+            }
+            db.insertWithOnConflict(TABLE_SONG_GENRES, null, sgValues, SQLiteDatabase.CONFLICT_IGNORE)
+        }
+    }
+
+    /**
+     * Xóa một thể loại khỏi bài hát
+     */
+    fun removeGenreFromSong(songId: Long, genreName: String) {
+        val db = writableDatabase
+        val query = """
+            DELETE FROM $TABLE_SONG_GENRES 
+            WHERE $COL_SG_SONG_ID = ? 
+            AND $COL_SG_GENRE_ID IN (SELECT $COL_GENRE_ID FROM $TABLE_GENRES WHERE $COL_GENRE_NAME = ?)
+        """.trimIndent()
+        db.execSQL(query, arrayOf(songId.toString(), genreName))
+    }
+
+    /**
+     * Lấy danh sách tên thể loại của một bài hát
+     */
+    fun getGenresForSong(songId: Long): List<String> {
+        val list = mutableListOf<String>()
+        val query = """
+            SELECT g.$COL_GENRE_NAME FROM $TABLE_GENRES g
+            JOIN $TABLE_SONG_GENRES sg ON g.$COL_GENRE_ID = sg.$COL_SG_GENRE_ID
+            WHERE sg.$COL_SG_SONG_ID = ?
+        """.trimIndent()
+        
+        readableDatabase.rawQuery(query, arrayOf(songId.toString())).use { cursor ->
+            while (cursor.moveToNext()) {
+                list.add(cursor.getString(0))
+            }
+        }
+        return list
+    }
+
+    /**
+     * Lấy tất cả bài hát thuộc một thể loại cụ thể
+     */
+    fun getSongsByGenre(genreName: String): List<Song> {
+        val list = mutableListOf<Song>()
+        val query = """
+            SELECT s.* FROM $TABLE_SONGS s
+            JOIN $TABLE_SONG_GENRES sg ON s.$COL_ID = sg.$COL_SG_SONG_ID
+            JOIN $TABLE_GENRES g ON g.$COL_GENRE_ID = sg.$COL_SG_GENRE_ID
+            WHERE g.$COL_GENRE_NAME = ? COLLATE NOCASE
+        """.trimIndent()
+
+        readableDatabase.rawQuery(query, arrayOf(genreName)).use { cursor ->
+            while (cursor.moveToNext()) {
+                list.add(cursorToSong(cursor))
+            }
+        }
+        return list
     }
 
     // Helper: copy resource → internal file
@@ -226,46 +319,7 @@ class SongDatabaseHelper(context: Context) :
                 if (cursor.moveToFirst()) {
                     do {
                         try {
-                            val id = cursor.getLong(
-                                cursor.getColumnIndexOrThrow(COL_ID))
-
-                            val title = cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_TITLE))
-
-                            val artist = cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_ARTIST))
-
-                            val coverPath = cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_COVER_PATH))
-
-                            val audioPath = cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_AUDIO_PATH))
-
-                            val lyrics = cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_LYRICS))
-
-                            val isFavorite = cursor.getInt(
-                                cursor.getColumnIndexOrThrow(COL_IS_FAVORITE)) == 1
-
-                            val album = cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_ALBUM))
-
-                            val duration = cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_DURATION))
-
-                            songs.add(
-                                Song(
-                                    id = id,
-                                    coverPath = coverPath,
-                                    title = title,
-                                    artist = artist,
-                                    audioPath = audioPath,
-                                    lyrics = lyrics,
-                                    isFavorite = isFavorite,
-                                    album = album,
-                                    duration = duration
-                                )
-                            )
+                            songs.add(cursorToSong(cursor))
                         } catch (e: Exception) {
                             Log.e(TAG, "Lỗi khi đọc cursor", e)
                         }
@@ -292,59 +346,8 @@ class SongDatabaseHelper(context: Context) :
             ).use { cursor ->
 
                 if (cursor.moveToFirst()) {
-
                     do {
-
-                        val id = cursor.getLong(
-                            cursor.getColumnIndexOrThrow(COL_ID)
-                        )
-
-                        val title = cursor.getString(
-                            cursor.getColumnIndexOrThrow(COL_TITLE)
-                        )
-
-                        val artist = cursor.getString(
-                            cursor.getColumnIndexOrThrow(COL_ARTIST)
-                        )
-
-                        val coverPath = cursor.getString(
-                            cursor.getColumnIndexOrThrow(COL_COVER_PATH)
-                        )
-
-                        val audioPath = cursor.getString(
-                            cursor.getColumnIndexOrThrow(COL_AUDIO_PATH)
-                        )
-
-                        val lyrics = cursor.getString(
-                            cursor.getColumnIndexOrThrow(COL_LYRICS)
-                        )
-
-                        val isFavorite =
-                            cursor.getInt(
-                                cursor.getColumnIndexOrThrow(COL_IS_FAVORITE)
-                            ) == 1
-
-                        val album =
-                            cursor.getString(
-                                cursor.getColumnIndexOrThrow(COL_ALBUM)
-                            )
-                        val duration = cursor.getString(
-                            cursor.getColumnIndexOrThrow(COL_DURATION))
-
-                        songs.add(
-                            Song(
-                                id,
-                                coverPath,
-                                title,
-                                artist,
-                                audioPath,
-                                lyrics,
-                                isFavorite,
-                                album,
-                                duration
-                            )
-                        )
-
+                        songs.add(cursorToSong(cursor))
                     } while (cursor.moveToNext())
                 }
             }
@@ -390,6 +393,15 @@ class SongDatabaseHelper(context: Context) :
                 list.add(cursorToSong(cursor))
             }
         }
+        
+        // Tìm kiếm theo thể loại nữa
+        val songsByGenre = getSongsByGenre(query)
+        for (song in songsByGenre) {
+            if (list.none { it.id == song.id }) {
+                list.add(song)
+            }
+        }
+
         Log.d("DB_CHECK", "Query: $query -> Found: ${list.size} bài")
         return list
     }
