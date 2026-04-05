@@ -1295,4 +1295,26 @@ class SongDatabaseHelper(context: Context) :
         val rows = db.update(TABLE_PLAYLISTS, values, "$COL_PLAYLIST_ID = ?", arrayOf(playlistId.toString()))
         return rows > 0
     }
+    // --- THÊM HÀM NÀY ĐỂ LẤY BÀI HÁT MỚI NHẤT (SỬA LỖI LỜI BÀI HÁT) ---
+    fun getSongById(songId: Long): Song? {
+        val db = readableDatabase
+        var song: Song? = null
+
+        // Truy vấn trực tiếp vào bảng songs theo ID
+        val cursor = db.query(
+            TABLE_SONGS,
+            null,
+            "$COL_ID = ?",
+            arrayOf(songId.toString()),
+            null, null, null
+        )
+
+        cursor.use { c ->
+            if (c.moveToFirst()) {
+                song = cursorToSong(c)
+            }
+        }
+        return song
+    }
+
 }
