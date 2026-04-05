@@ -1,11 +1,14 @@
 package com.example.project.activity
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
+import android.view.animation.LinearInterpolator
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -13,10 +16,11 @@ import com.bumptech.glide.Glide
 import com.example.project.R
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.model.Song
+import com.google.android.material.imageview.ShapeableImageView
 
 class SongDetailActivity : AppCompatActivity() {
 
-    private lateinit var imgCover: ImageView
+    private lateinit var imgCover: ShapeableImageView // Đã đổi sang ShapeableImageView
     private lateinit var tvTitle: TextView
     private lateinit var tvArtist: TextView
     private lateinit var btnPlay: ImageView
@@ -41,6 +45,9 @@ class SongDetailActivity : AppCompatActivity() {
     private var currentSongList: List<Song> = listOf()
     private var currentIndex: Int = -1
 
+    // Biến điều khiển xoay đĩa
+    private var rotateAnimator: ObjectAnimator? = null
+
     private val handler = Handler(Looper.getMainLooper())
     private val updateRunnable = object : Runnable {
         override fun run() {
@@ -53,7 +60,6 @@ class SongDetailActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     // Tránh lỗi khi MediaPlayer đang trong trạng thái Reset
                 }
-                // Luôn postDelayed để cập nhật SeekBar mượt mà
                 handler.postDelayed(this, 1000)
             }
         }
@@ -65,18 +71,14 @@ class SongDetailActivity : AppCompatActivity() {
 
         dbHelper = SongDatabaseHelper(this)
         initViews()
+        setupRotationAnimation() // Khởi tạo animator
 
-        // 1. Nhận ID từ Intent
         currentSongId = intent.getLongExtra("id", -1)
-
-        // 2. Lấy danh sách từ kho lưu trữ của MainActivity
         currentSongList = MainActivity.currentSongList
         currentIndex = currentSongList.indexOfFirst { it.id == currentSongId }
 
-        // 3. Hiển thị thông tin lên màn hình ngay lập tức
         displaySongInfo()
 
-        // 4. Kết nối MediaPlayer dùng chung
         mediaPlayer = MainActivity.mediaPlayer
         setupMediaPlayerUI()
         setupListeners()
@@ -100,13 +102,39 @@ class SongDetailActivity : AppCompatActivity() {
         btnPrev = findViewById(R.id.btnPrev)
     }
 
+    // Thiết lập hiệu ứng xoay 360 độ
+    private fun setupRotationAnimation() {
+        rotateAnimator = ObjectAnimator.ofFloat(imgCover, "rotation", 0f, 360f).apply {
+            duration = 15000 // 15 giây một vòng (tốc độ đĩa nhạc vừa phải)
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+            interpolator = LinearInterpolator() // Xoay đều không ngắt quãng
+        }
+    }
+
+    private fun startRotation() {
+        if (rotateAnimator?.isPaused == true) {
+            rotateAnimator?.resume()
+        } else if (rotateAnimator?.isStarted == false) {
+            rotateAnimator?.start()
+        }
+    }
+
+    private fun pauseRotation() {
+        rotateAnimator?.pause()
+    }
+
+    private fun resetRotation() {
+        rotateAnimator?.end() // Kết thúc và về 0
+        rotateAnimator?.start() // Bắt đầu lại từ đầu cho bài mới
+    }
+
     private fun displaySongInfo() {
         if (currentIndex == -1 || currentSongList.isEmpty()) return
 
         val currentSong = currentSongList[currentIndex]
         currentSongId = currentSong.id
 
-        // Cập nhật text từ dữ liệu thực tế trong danh sách
         tvTitle.text = currentSong.title
         tvArtist.text = currentSong.artist
         tvLyrics.text = currentSong.lyrics ?: "Chưa có lời bài hát"
@@ -128,12 +156,19 @@ class SongDetailActivity : AppCompatActivity() {
                 tvDuration.text = formatTime(it.duration)
                 seekBar.progress = it.currentPosition
                 tvCurrentTime.text = formatTime(it.currentPosition)
+
                 updatePlayPauseIcon()
+
+                // Kiểm tra nếu đang phát thì cho xoay ngay
+                if (it.isPlaying) {
+                    startRotation()
+                } else {
+                    pauseRotation()
+                }
 
                 handler.removeCallbacks(updateRunnable)
                 handler.post(updateRunnable)
 
-                // Khi bài hát tự chạy hết -> Chuyển sang bài tiếp theo
                 it.setOnCompletionListener {
                     playNextSong()
                 }
@@ -160,7 +195,13 @@ class SongDetailActivity : AppCompatActivity() {
 
         btnPlay.setOnClickListener {
             mediaPlayer?.let {
-                if (it.isPlaying) it.pause() else it.start()
+                if (it.isPlaying) {
+                    it.pause()
+                    pauseRotation() // Dừng xoay
+                } else {
+                    it.start()
+                    startRotation() // Xoay tiếp
+                }
                 updatePlayPauseIcon()
             }
         }
@@ -193,18 +234,13 @@ class SongDetailActivity : AppCompatActivity() {
     }
 
     private fun startNewSong() {
-        // 1. Ngừng handler ngay lập tức để không truy cập vào Player cũ đang bị reset bên MainActivity
         handler.removeCallbacks(updateRunnable)
-
         val nextSong = currentSongList[currentIndex]
-
-        // 2. Ra lệnh cho MainActivity thực hiện việc thay đổi nguồn âm thanh
         (MainActivity.instance as? MainActivity)?.playSong(nextSong)
 
-        // 3. Ép giao diện hiển thị thông tin bài mới ngay lập tức
         displaySongInfo()
+        resetRotation() // Reset đĩa về 0 khi qua bài mới
 
-        // 4. Đồng bộ lại UI sau một khoảng trễ an toàn (600ms) để đợi MainActivity prepareAsync() xong
         handler.postDelayed({
             mediaPlayer = MainActivity.mediaPlayer
             setupMediaPlayerUI()
@@ -244,6 +280,7 @@ class SongDetailActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(updateRunnable)
+        rotateAnimator?.cancel() // Hủy animator để tránh leak memory
         mediaPlayer = null
     }
 }
