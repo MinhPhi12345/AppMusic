@@ -18,8 +18,6 @@ import com.example.project.adapter.BannerPlaylistAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
-
-// ĐÃ SỬA: Import đúng thư mục UI theo như file PlaylistDetailFragment của bạn
 import com.example.project.ui.PlaylistDetailFragment
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
@@ -36,16 +34,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val sliderHandler = Handler(Looper.getMainLooper())
     private lateinit var sliderRunnable: Runnable
 
+    // Biến lưu User ID hiện tại
+    private var currentUserId: Int = -1
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         dbHelper = SongDatabaseHelper(requireContext())
 
-        // --- 0. LOGIC HIỂN THỊ LỜI CHÀO NGƯỜI DÙNG ---
-        val tvWelcomeUser = view.findViewById<TextView>(R.id.tvWelcomeUser)
-
+        // --- 0. LOGIC LẤY THÔNG TIN NGƯỜI DÙNG ---
         val sharedPref = requireContext().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+        currentUserId = sharedPref.getInt("user_id", -1) // Lấy ID để fix lỗi gọi hàm DB
+
         val userName = sharedPref.getString("name", sharedPref.getString("username", ""))
+        val tvWelcomeUser = view.findViewById<TextView>(R.id.tvWelcomeUser)
 
         if (!userName.isNullOrEmpty()) {
             tvWelcomeUser.text = "Xin chào $userName!"
@@ -58,7 +60,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         tabLayoutIndicator = view.findViewById(R.id.tabLayoutIndicator)
         setupBanner()
 
-        // --- 1. SETUP RECYCLERVIEWS (KHỞI TẠO ADAPTER) ---
+        // --- 1. SETUP RECYCLERVIEWS ---
         setupRecyclerViews(view)
 
         // --- 2. LOAD DỮ LIỆU BAN ĐẦU ---
@@ -132,7 +134,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun setupBanner() {
-        val listPlaylists = dbHelper.getSuggestedPlaylists()
+        // ĐÃ SỬA: Truyền currentUserId vào hàm để fix lỗi biên dịch
+        val listPlaylists = dbHelper.getSuggestedPlaylists(currentUserId)
+
         bannerAdapter = BannerPlaylistAdapter(listPlaylists) { playlist ->
             val fragment = PlaylistDetailFragment()
             val bundle = Bundle()
@@ -179,7 +183,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         if (::sliderRunnable.isInitialized) {
             sliderHandler.postDelayed(sliderRunnable, 3000)
         }
-        // Cập nhật lại danh sách yêu thích khi quay lại trang chủ
         updateFavoriteSongsUI()
     }
 
