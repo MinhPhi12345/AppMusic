@@ -1,26 +1,21 @@
 package com.example.project.activity
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.view.View
-import android.view.animation.LinearInterpolator
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.bumptech.glide.Glide
+import androidx.viewpager2.widget.ViewPager2
 import com.example.project.R
+import com.example.project.adapter.SongDetailPagerAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.model.Song
-import com.google.android.material.imageview.ShapeableImageView
 
 class SongDetailActivity : AppCompatActivity() {
 
-    private lateinit var imgCover: ShapeableImageView // Đã đổi sang ShapeableImageView
     private lateinit var tvTitle: TextView
     private lateinit var tvArtist: TextView
     private lateinit var btnPlay: ImageView
@@ -28,39 +23,42 @@ class SongDetailActivity : AppCompatActivity() {
     private lateinit var btnFavorite: ImageView
     private lateinit var btnTabCover: Button
     private lateinit var btnTabLyrics: Button
-    private lateinit var lyricsLayout: ScrollView
-    private lateinit var tvLyrics: TextView
     private lateinit var seekBar: SeekBar
     private lateinit var tvCurrentTime: TextView
     private lateinit var tvDuration: TextView
     private lateinit var btnNext: ImageView
     private lateinit var btnPrev: ImageView
 
+    private lateinit var viewPagerDetail: ViewPager2
+    private lateinit var pagerAdapter: SongDetailPagerAdapter
+
     private var mediaPlayer: MediaPlayer? = null
     private lateinit var dbHelper: SongDatabaseHelper
     private var currentSongId: Long = -1
     private var isFavorite: Boolean = false
 
-    // Danh sách nhạc đang phát để chuyển bài
     private var currentSongList: List<Song> = listOf()
     private var currentIndex: Int = -1
 
-    // Biến điều khiển xoay đĩa
-    private var rotateAnimator: ObjectAnimator? = null
-
     private val handler = Handler(Looper.getMainLooper())
+
+    // --- 1. SỬA LỖI: Cập nhật real-time tại đây ---
     private val updateRunnable = object : Runnable {
         override fun run() {
             mediaPlayer?.let {
                 try {
                     if (it.isPlaying) {
-                        seekBar.progress = it.currentPosition
-                        tvCurrentTime.text = formatTime(it.currentPosition)
+                        val currentPos = it.currentPosition
+                        seekBar.progress = currentPos
+                        tvCurrentTime.text = formatTime(currentPos)
+
+                        // CỰC KỲ QUAN TRỌNG: Ra lệnh cho Fragment đổi màu chữ Vàng
+                        pagerAdapter.lyricsFragment.updateCurrentTime(currentPos.toLong())
                     }
-                } catch (e: Exception) {
-                    // Tránh lỗi khi MediaPlayer đang trong trạng thái Reset
-                }
-                handler.postDelayed(this, 1000)
+                } catch (e: Exception) {}
+
+                // Giảm xuống 300ms để lời nhạc nhảy mượt, không bị khựng
+                handler.postDelayed(this, 300)
             }
         }
     }
@@ -71,21 +69,20 @@ class SongDetailActivity : AppCompatActivity() {
 
         dbHelper = SongDatabaseHelper(this)
         initViews()
-        setupRotationAnimation() // Khởi tạo animator
+        setupViewPager()
 
         currentSongId = intent.getLongExtra("id", -1)
+        // Lưu ý: Đảm bảo MainActivity.currentSongList không bị null
         currentSongList = MainActivity.currentSongList
         currentIndex = currentSongList.indexOfFirst { it.id == currentSongId }
 
         displaySongInfo()
-
         mediaPlayer = MainActivity.mediaPlayer
         setupMediaPlayerUI()
         setupListeners()
     }
 
     private fun initViews() {
-        imgCover = findViewById(R.id.imgCover)
         tvTitle = findViewById(R.id.tvTitle)
         tvArtist = findViewById(R.id.tvArtist)
         btnPlay = findViewById(R.id.btnPlay)
@@ -93,60 +90,44 @@ class SongDetailActivity : AppCompatActivity() {
         btnFavorite = findViewById(R.id.btnFavorite)
         btnTabCover = findViewById(R.id.btnCover)
         btnTabLyrics = findViewById(R.id.btnLyrics)
-        lyricsLayout = findViewById(R.id.lyricsLayout)
-        tvLyrics = findViewById(R.id.tvLyrics)
         seekBar = findViewById(R.id.seekBar)
         tvCurrentTime = findViewById(R.id.tvCurrentTime)
         tvDuration = findViewById(R.id.tvDuration)
         btnNext = findViewById(R.id.btnNext)
         btnPrev = findViewById(R.id.btnPrev)
+        viewPagerDetail = findViewById(R.id.viewPagerDetail)
     }
 
-    // Thiết lập hiệu ứng xoay 360 độ
-    private fun setupRotationAnimation() {
-        rotateAnimator = ObjectAnimator.ofFloat(imgCover, "rotation", 0f, 360f).apply {
-            duration = 15000 // 15 giây một vòng (tốc độ đĩa nhạc vừa phải)
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.RESTART
-            interpolator = LinearInterpolator() // Xoay đều không ngắt quãng
-        }
-    }
+    private fun setupViewPager() {
+        pagerAdapter = SongDetailPagerAdapter(this)
+        viewPagerDetail.adapter = pagerAdapter
 
-    private fun startRotation() {
-        if (rotateAnimator?.isPaused == true) {
-            rotateAnimator?.resume()
-        } else if (rotateAnimator?.isStarted == false) {
-            rotateAnimator?.start()
-        }
-    }
-
-    private fun pauseRotation() {
-        rotateAnimator?.pause()
-    }
-
-    private fun resetRotation() {
-        rotateAnimator?.end() // Kết thúc và về 0
-        rotateAnimator?.start() // Bắt đầu lại từ đầu cho bài mới
+        viewPagerDetail.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                updateTabUI(position == 0)
+            }
+        })
     }
 
     private fun displaySongInfo() {
         if (currentIndex == -1 || currentSongList.isEmpty()) return
-
         val currentSong = currentSongList[currentIndex]
-        currentSongId = currentSong.id
 
-        tvTitle.text = currentSong.title
-        tvArtist.text = currentSong.artist
-        tvLyrics.text = currentSong.lyrics ?: "Chưa có lời bài hát"
+        // Lấy dữ liệu mới nhất từ DB
+        val updatedSong = dbHelper.getSongById(currentSong.id) ?: currentSong
+        currentSongId = updatedSong.id
+
+        tvTitle.text = updatedSong.title
+        tvArtist.text = updatedSong.artist
+
+        // --- 2. SỬA LỖI: Dùng post để đợi Fragment sẵn sàng rồi mới nạp lời ---
+        viewPagerDetail.post {
+            pagerAdapter.coverFragment.updateCover(updatedSong.coverPath)
+            pagerAdapter.lyricsFragment.updateLyrics(updatedSong.lyrics)
+        }
 
         isFavorite = dbHelper.isSongFavorite(currentSongId)
         updateFavoriteIcon()
-
-        Glide.with(this)
-            .load(currentSong.coverPath)
-            .placeholder(R.drawable.ic_music)
-            .error(R.drawable.ic_music)
-            .into(imgCover)
     }
 
     private fun setupMediaPlayerUI() {
@@ -154,36 +135,22 @@ class SongDetailActivity : AppCompatActivity() {
             try {
                 seekBar.max = it.duration
                 tvDuration.text = formatTime(it.duration)
-                seekBar.progress = it.currentPosition
-                tvCurrentTime.text = formatTime(it.currentPosition)
-
                 updatePlayPauseIcon()
 
-                // Kiểm tra nếu đang phát thì cho xoay ngay
-                if (it.isPlaying) {
-                    startRotation()
-                } else {
-                    pauseRotation()
-                }
+                if (it.isPlaying) pagerAdapter.coverFragment.startRotate()
+                else pagerAdapter.coverFragment.pauseRotate()
 
-                handler.removeCallbacks(updateRunnable)
                 handler.post(updateRunnable)
-
-                it.setOnCompletionListener {
-                    playNextSong()
-                }
-            } catch (e: Exception) {
-                Log.e("UI_ERROR", "MediaPlayer chưa sẵn sàng: ${e.message}")
-            }
+                it.setOnCompletionListener { playNextSong() }
+            } catch (e: Exception) {}
         }
     }
 
     private fun setupListeners() {
         btnBack.setOnClickListener { finish() }
 
-        selectTab(true)
-        btnTabCover.setOnClickListener { selectTab(true) }
-        btnTabLyrics.setOnClickListener { selectTab(false) }
+        btnTabCover.setOnClickListener { viewPagerDetail.currentItem = 0 }
+        btnTabLyrics.setOnClickListener { viewPagerDetail.currentItem = 1 }
 
         btnFavorite.setOnClickListener {
             if (currentSongId != -1L) {
@@ -197,10 +164,10 @@ class SongDetailActivity : AppCompatActivity() {
             mediaPlayer?.let {
                 if (it.isPlaying) {
                     it.pause()
-                    pauseRotation() // Dừng xoay
+                    pagerAdapter.coverFragment.pauseRotate()
                 } else {
                     it.start()
-                    startRotation() // Xoay tiếp
+                    pagerAdapter.coverFragment.startRotate()
                 }
                 updatePlayPauseIcon()
             }
@@ -210,57 +177,52 @@ class SongDetailActivity : AppCompatActivity() {
         btnPrev.setOnClickListener { playPreviousSong() }
 
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+            override fun onProgressChanged(p0: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
                     mediaPlayer?.seekTo(progress)
                     tvCurrentTime.text = formatTime(progress)
+                    // Cập nhật lời nhạc ngay lập tức khi kéo SeekBar
+                    pagerAdapter.lyricsFragment.updateCurrentTime(progress.toLong())
                 }
             }
-            override fun onStartTrackingTouch(seekBar: SeekBar) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+            override fun onStartTrackingTouch(p0: SeekBar?) {}
+            override fun onStopTrackingTouch(p0: SeekBar?) {}
         })
     }
 
+    private fun updateTabUI(isCoverSelected: Boolean) {
+        val colorSelected = ContextCompat.getColor(this, R.color.colorAccent)
+        val colorNotSelected = ContextCompat.getColor(this, R.color.colorTabUnselected)
+        btnTabCover.setBackgroundColor(if (isCoverSelected) colorSelected else colorNotSelected)
+        btnTabLyrics.setBackgroundColor(if (isCoverSelected) colorNotSelected else colorSelected)
+    }
+
     private fun playNextSong() {
-        if (currentSongList.isEmpty()) return
         currentIndex = (currentIndex + 1) % currentSongList.size
         startNewSong()
     }
 
     private fun playPreviousSong() {
-        if (currentSongList.isEmpty()) return
         currentIndex = if (currentIndex <= 0) currentSongList.size - 1 else currentIndex - 1
         startNewSong()
     }
 
     private fun startNewSong() {
         handler.removeCallbacks(updateRunnable)
+
+        // Reset lời bài hát cũ trước khi sang bài mới
+        pagerAdapter.lyricsFragment.updateLyrics("")
+
         val nextSong = currentSongList[currentIndex]
         (MainActivity.instance as? MainActivity)?.playSong(nextSong)
 
         displaySongInfo()
-        resetRotation() // Reset đĩa về 0 khi qua bài mới
+        pagerAdapter.coverFragment.resetRotate()
 
         handler.postDelayed({
             mediaPlayer = MainActivity.mediaPlayer
             setupMediaPlayerUI()
         }, 600)
-    }
-
-    private fun selectTab(isCoverSelected: Boolean) {
-        val colorSelected = ContextCompat.getColor(this, R.color.colorAccent)
-        val colorNotSelected = ContextCompat.getColor(this, R.color.colorTabUnselected)
-        if (isCoverSelected) {
-            imgCover.visibility = View.VISIBLE
-            lyricsLayout.visibility = View.GONE
-            btnTabCover.setBackgroundColor(colorSelected)
-            btnTabLyrics.setBackgroundColor(colorNotSelected)
-        } else {
-            imgCover.visibility = View.GONE
-            lyricsLayout.visibility = View.VISIBLE
-            btnTabCover.setBackgroundColor(colorNotSelected)
-            btnTabLyrics.setBackgroundColor(colorSelected)
-        }
     }
 
     private fun updateFavoriteIcon() {
@@ -280,7 +242,5 @@ class SongDetailActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(updateRunnable)
-        rotateAnimator?.cancel() // Hủy animator để tránh leak memory
-        mediaPlayer = null
     }
 }

@@ -50,7 +50,6 @@
             android:src="@drawable/ic_more" />
     </LinearLayout>
 
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="75dp"
@@ -75,43 +74,11 @@
             android:textColor="#AAAAAA" />
     </LinearLayout>
 
-
-    <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/imgCover"
-        android:layout_width="280dp"
-        android:layout_height="280dp"
-        android:layout_gravity="center"
-        android:layout_marginTop="10dp"
-        android:scaleType="centerCrop"
-        android:padding="6dp"
-        app:strokeColor="#66FFFFFF"
-        app:strokeWidth="6dp"
-        app:shapeAppearanceOverlay="@style/CircleImageView" />
-
-
-    <ScrollView
-        android:id="@+id/lyricsLayout"
-        android:visibility="gone"
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/viewPagerDetail"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fadeScrollbars="true"
-        android:scrollbarStyle="outsideOverlay">
-
-        <TextView
-            android:id="@+id/tvLyrics"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="32dp"
-            android:paddingVertical="24dp"
-            android:text="Không có lời bài hát"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:lineSpacingExtra="12dp"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center_horizontal" />
-    </ScrollView>
-
+        android:layout_weight="1" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -150,14 +117,12 @@
             android:contentDescription="Favorite"/>
     </LinearLayout>
 
-
     <SeekBar
         android:id="@+id/seekBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"/>
-
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -182,7 +147,6 @@
             android:text="4:05"
             android:textColor="#AAAAAA"/>
     </LinearLayout>
-
 
     <LinearLayout
         android:layout_width="match_parent"
