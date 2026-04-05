@@ -28,12 +28,20 @@ class GenreAdapter(private val genres: List<String>, private val onGenreClick: (
         holder.tvGenreName.text = genre
         holder.itemView.setOnClickListener { onGenreClick(genre) }
 
-        // Bảng màu rực rỡ cho thể loại
+        // Bảng màu Pastel Modern: Nhẹ nhàng, không chói, phù hợp cả sáng/tối
         val colors = listOf(
-            "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", 
-            "#2196F3", "#00BCD4", "#009688", "#4CAF50",
-            "#8BC34A", "#CDDC39", "#FFEB3B", "#FFC107",
-            "#FF9800", "#FF5722", "#795548", "#9E9E9E"
+            "#FF8A80", // Hồng san hô
+            "#81D4FA", // Xanh dương nhạt
+            "#A5D6A7", // Xanh lá pastel
+            "#CE93D8", // Tím nhẹ
+            "#FFCC80", // Cam nhạt
+            "#80CBC4", // Xanh ngọc
+            "#9FA8DA", // Xanh indigo nhạt
+            "#BCAAA4", // Nâu xám nhẹ
+            "#F48FB1", // Hồng phấn
+            "#90CAF9", // Xanh blue
+            "#C5E1A5", // Xanh cốm nhạt
+            "#FFE082"  // Vàng hổ phách nhạt
         )
         val colorString = colors[position % colors.size]
         holder.rlGenre.setBackgroundColor(colorString.toColorInt())
