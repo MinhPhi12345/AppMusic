@@ -22,8 +22,13 @@ class SongDatabaseHelper(context: Context) :
     companion object {
         private const val TAG = "SongDatabaseHelper"
         private const val DATABASE_NAME = "music.db"
-        private const val DATABASE_VERSION = 8
+        private const val DATABASE_VERSION = 10
 
+        private const val TABLE_RECENTLY_PLAYED = "recently_played"
+        private const val COL_RECENT_ID = "recent_id"
+        private const val COL_RECENT_SONG_ID = "song_id"
+        private const val COL_RECENT_USER_ID = "user_id"
+        private const val COL_RECENT_TIMESTAMP = "timestamp"
         // Songs table
         private const val TABLE_SONGS = "songs"
         private const val COL_ID = "id"
@@ -161,6 +166,15 @@ class SongDatabaseHelper(context: Context) :
                 )
             """.trimIndent()
             db.execSQL(createSongGenres)
+            db.execSQL("""
+    CREATE TABLE $TABLE_RECENTLY_PLAYED (
+        $COL_RECENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        $COL_RECENT_SONG_ID INTEGER,
+        $COL_RECENT_USER_ID INTEGER,
+        $COL_RECENT_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE($COL_RECENT_SONG_ID, $COL_RECENT_USER_ID) ON CONFLICT REPLACE
+    )
+""".trimIndent())
 
             android.util.Log.d(TAG, "Đã tạo tất cả các bảng thành công")
 
@@ -206,18 +220,26 @@ class SongDatabaseHelper(context: Context) :
         }
 
         // --- THÊM LOGIC NÂNG CẤP V8: THÊM CỘT USER_ID ---
-        if (oldVersion < 8) {
+        if (oldVersion < 10) {
             try {
-                // 1. Thêm cột user_id vào bảng playlists để biết playlist đó của ai
-                db.execSQL("ALTER TABLE $TABLE_PLAYLISTS ADD COLUMN user_id INTEGER")
+                // 1. Tạo bảng Nghe gần đây (Bắt buộc phải có ở đây)
+                db.execSQL("""
+            CREATE TABLE IF NOT EXISTS $TABLE_RECENTLY_PLAYED (
+                $COL_RECENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COL_RECENT_SONG_ID INTEGER,
+                $COL_RECENT_USER_ID INTEGER,
+                $COL_RECENT_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE($COL_RECENT_SONG_ID, $COL_RECENT_USER_ID) ON CONFLICT REPLACE
+            )
+        """.trimIndent())
 
-                // 2. CẬP NHẬT DỮ LIỆU CŨ: Gán các playlist hiện có cho Admin (ID = 1)
-                // Việc này giúp các playlist bạn tạo trước đó không bị biến mất khi lọc theo User
+                // 2. Thêm cột user_id vào bảng playlists (nếu chưa có)
+                db.execSQL("ALTER TABLE $TABLE_PLAYLISTS ADD COLUMN user_id INTEGER")
                 db.execSQL("UPDATE $TABLE_PLAYLISTS SET user_id = 1 WHERE user_id IS NULL")
 
-                Log.i(TAG, "Đã nâng cấp database lên v8: Thêm cột user_id vào bảng Playlists")
+                Log.i(TAG, "Nâng cấp v10 thành công: Đã tạo bảng recently_played")
             } catch (e: Exception) {
-                Log.e(TAG, "Lỗi nâng cấp v8 (Thêm user_id)", e)
+                Log.e(TAG, "Lỗi nâng cấp v10", e)
             }
         }
     }
@@ -1357,6 +1379,34 @@ class SongDatabaseHelper(context: Context) :
             }
         }
         return song
+    }
+    // Lưu bài hát khi người dùng nhấn nghe
+    fun insertRecentlyPlayed(songId: Long, userId: Int) {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COL_RECENT_SONG_ID, songId)
+            put(COL_RECENT_USER_ID, userId)
+        }
+        // Dùng REPLACE để nếu bài đó đã có trong lịch sử thì nó sẽ cập nhật lại thời gian mới nhất
+        db.insertWithOnConflict(TABLE_RECENTLY_PLAYED, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    // Lấy danh sách 10 bài nghe gần nhất
+    fun getRecentlyPlayedSongs(userId: Int): List<Song> {
+        val list = mutableListOf<Song>()
+        val query = """
+        SELECT s.* FROM $TABLE_SONGS s
+        INNER JOIN $TABLE_RECENTLY_PLAYED r ON s.$COL_ID = r.$COL_RECENT_SONG_ID
+        WHERE r.$COL_RECENT_USER_ID = ?
+        ORDER BY r.$COL_RECENT_TIMESTAMP DESC LIMIT 10
+    """.trimIndent()
+
+        readableDatabase.rawQuery(query, arrayOf(userId.toString())).use { cursor ->
+            while (cursor.moveToNext()) {
+                list.add(cursorToSong(cursor))
+            }
+        }
+        return list
     }
 
 }

@@ -22,7 +22,8 @@ class SongAdapter(
     private val onSongClick: (Song) -> Unit,
     private val onMoreClick: ((Song, View) -> Unit)? = null,
     private val showNumber: Boolean = false,
-    private val isPlaylistView: Boolean = false
+    private val isPlaylistView: Boolean = false,
+    private val isRecentView: Boolean = false // THÊM: Biến này để nhận diện danh sách dọc "Gần đây"
 ) : ListAdapter<Song, SongAdapter.SongViewHolder>(SongDiffCallback()) {
 
     inner class SongViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -35,7 +36,6 @@ class SongAdapter(
         val btnItemPlay: ImageButton? = itemView.findViewById(R.id.btnItemPlay)
     }
 
-    // --- HÀM BỔ TRỢ LẤY MÀU TỪ THEME ---
     private fun getThemeColor(context: Context, attrRes: Int): Int {
         val typedValue = TypedValue()
         context.theme.resolveAttribute(attrRes, typedValue, true)
@@ -43,11 +43,13 @@ class SongAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
-        val layoutRes = if (isPlaylistView) {
-            R.layout.item_song_playlist
-        } else {
-            R.layout.item_song
+        // SỬA LOGIC CHỌN LAYOUT:
+        val layoutRes = when {
+            isRecentView -> R.layout.item_recent_song // Layout dòng ngang (Ảnh nhỏ bên trái)
+            isPlaylistView -> R.layout.item_song_playlist
+            else -> R.layout.item_song // Layout ô vuông (Trending)
         }
+
         val view = LayoutInflater.from(parent.context).inflate(layoutRes, parent, false)
         return SongViewHolder(view)
     }
@@ -64,7 +66,7 @@ class SongAdapter(
 
         val colorActive = android.graphics.Color.parseColor("#7C4DFF")
 
-        // 1. Xử lý phần STT
+        // 1. Xử lý STT
         holder.txtIndex?.let { view ->
             if (showNumber) {
                 view.visibility = View.VISIBLE
@@ -80,31 +82,29 @@ class SongAdapter(
             }
         }
 
-        // 2. Xử lý nội dung văn bản
+        // 2. Nội dung chữ
         holder.txtSongName.text = song.title
         holder.txtArtist.text = song.artist
         holder.txtDuration?.text = song.duration?.formatDuration() ?: "00:00"
 
-        // 3. XỬ LÝ MÀU SẮC THÔNG MINH (SÁNG/TỐI TỰ ĐỘNG)
+        // 3. Màu sắc theo trạng thái phát
         if (isPlaying) {
             holder.txtSongName.setTextColor(colorActive)
             holder.txtArtist.setTextColor(colorActive)
         } else {
-            // Gọi màu songItemTextColor đã định nghĩa trong Themes
             val dynamicColor = getThemeColor(context, R.attr.songItemTextColor)
-
             holder.txtSongName.setTextColor(dynamicColor)
             holder.txtArtist.setTextColor(dynamicColor)
         }
 
-        // 4. Load ảnh bằng Glide
+        // 4. Load ảnh
         Glide.with(context)
             .load(song.coverPath)
             .placeholder(R.drawable.ic_music)
             .error(R.drawable.ic_music)
             .into(holder.imgSong)
 
-        // --- XỬ LÝ CLICK ---
+        // 5. Click Events
         holder.itemView.setOnClickListener { onSongClick(song) }
         holder.btnItemPlay?.setOnClickListener { onSongClick(song) }
         holder.btnMore.setOnClickListener { onMoreClick?.invoke(song, it) }
