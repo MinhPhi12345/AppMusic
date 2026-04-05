@@ -1,7 +1,6 @@
 package com.example.project.fragment
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +12,7 @@ import com.example.project.R
 import com.example.project.activity.MainActivity
 import com.example.project.adapter.SongAdapter
 import com.example.project.adapter.HistoryAdapter
+import com.example.project.adapter.GenreAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.databinding.FragmentSearchBinding
 import com.example.project.model.Song
@@ -24,7 +24,9 @@ class SearchFragment : Fragment() {
 
     private lateinit var dbHelper: SongDatabaseHelper
     private lateinit var searchAdapter: SongAdapter
+    private lateinit var trendingAdapter: SongAdapter
     private lateinit var historyAdapter: HistoryAdapter
+    private lateinit var genreAdapter: GenreAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -39,38 +41,24 @@ class SearchFragment : Fragment() {
 
         dbHelper = SongDatabaseHelper(requireContext())
 
-        setupSearchAdapter()
-        setupHistoryAdapter()
+        setupAdapters()
         setupSearchLogic()
-
-        refreshHistoryUI()
+        loadInitialData()
     }
 
-    private fun setupSearchAdapter() {
-        // ĐÃ SỬA: Cập nhật logic phát nhạc để nhận diện danh sách kết quả tìm kiếm
-        searchAdapter = SongAdapter(
-            isPlaylistView = true, // Gợi ý: Dạng list dọc thường đẹp hơn trong trang Search
-            onSongClick = { song ->
-                // Lấy danh sách kết quả đang hiển thị trên màn hình
-                val searchResults = searchAdapter.currentList
-
-                // Gửi bài hát kèm theo danh sách kết quả sang MainActivity
-                (activity as? MainActivity)?.playSong(song, searchResults)
-
-                // Lưu vào lịch sử tìm kiếm
-                dbHelper.insertSearchHistory(song.title)
-                refreshHistoryUI()
-            }
-        )
-
+    private fun setupAdapters() {
+        // 1. Adapter kết quả tìm kiếm - Trượt ngang
+        searchAdapter = SongAdapter(onSongClick = { song ->
+            (activity as? MainActivity)?.playSong(song, searchAdapter.currentList)
+            dbHelper.insertSearchHistory(song.title)
+            refreshHistoryUI()
+        })
         binding.rvSearchResults.apply {
             adapter = searchAdapter
-            // Nếu bạn muốn 2 cột thì giữ GridLayout, nếu muốn 1 hàng 1 bài thì đổi sang LinearLayoutManager
-            layoutManager = LinearLayoutManager(requireContext())
+            layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         }
-    }
 
-    private fun setupHistoryAdapter() {
+        // 2. Adapter Lịch sử
         historyAdapter = HistoryAdapter(
             historyList = mutableListOf(),
             onItemClick = { keyword ->
@@ -81,16 +69,46 @@ class SearchFragment : Fragment() {
                 refreshHistoryUI()
             }
         )
-
         binding.rvHistory.apply {
             adapter = historyAdapter
             layoutManager = LinearLayoutManager(requireContext())
+        }
+
+        // 3. Adapter Thể loại - Giữ nguyên Grid 2 cột
+        val genreList = listOf(
+            "Nhạc Trẻ", "Bolero", "Pop", "Rock", 
+            "EDM", "Hip Hop", "R&B", "Jazz", 
+            "Indie", "Acoustic", "Nhạc Phim", "Lofi"
+        )
+        genreAdapter = GenreAdapter(genreList) { genre ->
+            binding.searchView.setQuery(genre, true)
+        }
+        binding.rvGenres.apply {
+            adapter = genreAdapter
+            layoutManager = GridLayoutManager(requireContext(), 2)
+        }
+
+        // 4. Adapter Thịnh hành - Trượt ngang
+        trendingAdapter = SongAdapter(onSongClick = { song ->
+            (activity as? MainActivity)?.playSong(song, trendingAdapter.currentList)
+        })
+        binding.rvTrending.apply {
+            adapter = trendingAdapter
+            layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         }
 
         binding.tvClearAll.setOnClickListener {
             dbHelper.clearSearchHistory()
             refreshHistoryUI()
         }
+    }
+
+    private fun loadInitialData() {
+        val allSongs = dbHelper.getAllSongs()
+        val trendingSongs = if (allSongs.size > 10) allSongs.take(10) else allSongs
+        trendingAdapter.submitList(ArrayList(trendingSongs))
+        
+        refreshHistoryUI()
     }
 
     private fun refreshHistoryUI() {
@@ -138,14 +156,9 @@ class SearchFragment : Fragment() {
         })
     }
 
-    // ĐÃ THÊM: Đồng bộ màu sắc bài đang phát khi tìm kiếm
     fun updatePlayingSong(songId: Long) {
-        if (::searchAdapter.isInitialized) {
-            searchAdapter.setPlayingSongId(songId)
-            view?.post {
-                searchAdapter.notifyDataSetChanged()
-            }
-        }
+        if (::searchAdapter.isInitialized) searchAdapter.setPlayingSongId(songId)
+        if (::trendingAdapter.isInitialized) trendingAdapter.setPlayingSongId(songId)
     }
 
     override fun onDestroyView() {

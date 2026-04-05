@@ -1,11 +1,10 @@
 package com.example.project.activity
 
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.util.Log
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.project.adapter.SongAdapter
 import com.example.project.database.SongDatabaseHelper
@@ -32,7 +31,8 @@ class SearchActivity : AppCompatActivity() {
         searchAdapter = SongAdapter(
             onSongClick = { song ->
                 Log.d("SEARCH_ACT", "Đang chọn bài: ${song.title}")
-                // Thêm logic phát nhạc của bạn ở đây
+                // Nếu SearchActivity là màn hình độc lập, bạn cần gọi logic phát nhạc ở đây
+                // Ví dụ: (application as? YourAppClass)?.playMusic(song)
             }
         )
 
@@ -44,41 +44,34 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun setupSearchLogic() {
-        // Tìm kiếm ngay khi gõ (Real-time)
-        binding.edtSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                performSearch(s.toString())
+        // Sử dụng OnQueryTextListener của SearchView thay cho TextWatcher của EditText
+        binding.searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                performSearch(query ?: "")
+                binding.searchView.clearFocus() // Ẩn bàn phím khi nhấn Enter
+                return true
             }
 
-            override fun afterTextChanged(s: Editable?) {}
+            override fun onQueryTextChange(newText: String?): Boolean {
+                performSearch(newText ?: "")
+                return true
+            }
         })
-
-        // Nút Tìm kiếm (Bổ trợ thêm)
-        binding.btnSearch.setOnClickListener {
-            performSearch(binding.edtSearch.text.toString())
-        }
     }
 
     private fun performSearch(text: String) {
         val query = text.trim()
         if (query.isNotEmpty()) {
-            // 1. UI: Ẩn gợi ý, hiện danh sách
-            binding.llMainContent.visibility = View.GONE
+            // Hiện danh sách kết quả
             binding.rvSearchResults.visibility = View.VISIBLE
 
-            // 2. Tìm kiếm từ DB
+            // Tìm kiếm từ DB
             val results = dbHelper.searchSongs(query)
-
-            // Log Debug: Nếu Found = 0, bạn cần kiểm tra lại dữ liệu trong máy
-            Log.d("SEARCH_DEBUG", "Từ khóa: '$query' -> Found: ${results.size}")
-
-            // 3. Cập nhật Adapter (Bọc vào ArrayList mới để ListAdapter render lại)
+            
+            // Cập nhật lên giao diện
             searchAdapter.submitList(ArrayList(results))
         } else {
-            // Khi ô trống: Hiện lại gợi ý, ẩn kết quả
-            binding.llMainContent.visibility = View.VISIBLE
+            // Khi ô trống: Ẩn danh sách
             binding.rvSearchResults.visibility = View.GONE
             searchAdapter.submitList(null)
         }
