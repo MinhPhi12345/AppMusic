@@ -24,8 +24,9 @@ import com.example.project.ui.PlaylistDetailFragment
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
-    lateinit var songAdapter: SongAdapter
+    private lateinit var songAdapter: SongAdapter
     private lateinit var artistAdapter: ArtistAdapter
+    private lateinit var favoriteSongAdapter: SongAdapter
     private lateinit var dbHelper: SongDatabaseHelper
 
     // --- CÁC BIẾN CHO BANNER SLIDER ---
@@ -52,109 +53,120 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             tvWelcomeUser.text = "Xin chào!"
         }
 
-        // --- KHU VỰC THÊM MỚI: SETUP BANNER SLIDER ---
+        // --- KHU VỰC BANNER SLIDER ---
         viewPagerBanner = view.findViewById(R.id.viewPagerBanner)
         tabLayoutIndicator = view.findViewById(R.id.tabLayoutIndicator)
         setupBanner()
-        // --- KẾT THÚC THÊM MỚI BANNER SLIDER ---
 
-        // --- 1. LOGIC CHO BÀI HÁT THỊNH HÀNH (TRƯỢT NGANG) ---
+        // --- 1. SETUP RECYCLERVIEWS (KHỞI TẠO ADAPTER) ---
+        setupRecyclerViews(view)
+
+        // --- 2. LOAD DỮ LIỆU BAN ĐẦU ---
+        loadData()
+    }
+
+    private fun setupRecyclerViews(view: View) {
+        // Trending
         val recyclerTrending = view.findViewById<RecyclerView>(R.id.recyclerTrending)
-
-        recyclerTrending.layoutManager = LinearLayoutManager(
-            requireContext(),
-            LinearLayoutManager.HORIZONTAL,
-            false
-        )
-
+        recyclerTrending.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         if (recyclerTrending.onFlingListener == null) {
             val snapHelper = androidx.recyclerview.widget.LinearSnapHelper()
             snapHelper.attachToRecyclerView(recyclerTrending)
         }
-
-        // Lấy danh sách bài hát từ Database
-        val listTrending = dbHelper.getAllSongs()
-
-        songAdapter = SongAdapter(
-            onSongClick = { song ->
-                // SỬA: Truyền thêm listTrending vào playSong để MainActivity biết danh sách chờ để Next/Prev
-                (activity as? MainActivity)?.playSong(song, listTrending)
-            }
-        )
+        songAdapter = SongAdapter(onSongClick = { song ->
+            (activity as? MainActivity)?.playSong(song, dbHelper.getAllSongs())
+        })
         recyclerTrending.adapter = songAdapter
-        songAdapter.submitList(ArrayList(listTrending))
 
-        // --- 2. LOGIC CHO NGHỆ SĨ (LẤY TỪ DATABASE + CLICK) ---
+        // Artists
         val recyclerArtists = view.findViewById<RecyclerView>(R.id.recyclerArtists)
         recyclerArtists.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-
-        val listArtists = dbHelper.getAllArtists()
-
-        artistAdapter = ArtistAdapter(listArtists) { artist ->
+        artistAdapter = ArtistAdapter(mutableListOf()) { artist ->
             (activity as? MainActivity)?.openArtistDetail(artist.name, artist.imagePath)
         }
         recyclerArtists.adapter = artistAdapter
 
-        // --- 3. ĐỒNG BỘ TRẠNG THÁI ---
+        // Favorites
+        val recyclerFavorites = view.findViewById<RecyclerView>(R.id.recyclerFavorites)
+        recyclerFavorites.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        favoriteSongAdapter = SongAdapter(onSongClick = { song ->
+            (activity as? MainActivity)?.playSong(song, dbHelper.getFavoriteSongs())
+        })
+        recyclerFavorites.adapter = favoriteSongAdapter
+    }
+
+    private fun loadData() {
+        // Load Trending
+        val listTrending = dbHelper.getAllSongs()
+        songAdapter.submitList(ArrayList(listTrending))
+
+        // Load Artists
+        val listArtists = dbHelper.getAllArtists()
+        artistAdapter.updateList(listArtists)
+
+        // Load Favorites
+        updateFavoriteSongsUI()
+
+        // Đồng bộ bài đang phát
         MainActivity.currentPlayingSong?.let {
             songAdapter.setPlayingSongId(it.id)
+            favoriteSongAdapter.setPlayingSongId(it.id)
         }
     }
 
-    // Hàm thiết lập Banner Slider
-    private fun setupBanner() {
-        // Lấy đúng danh sách Playlist do Admin đề xuất (type = 1)
-        val listPlaylists = dbHelper.getSuggestedPlaylists()
+    private fun updateFavoriteSongsUI() {
+        val view = view ?: return
+        val tvFavoritesTitle = view.findViewById<TextView>(R.id.tvFavoritesTitle)
+        val recyclerFavorites = view.findViewById<RecyclerView>(R.id.recyclerFavorites)
 
-        // Khởi tạo Adapter mới dành riêng cho Banner
+        val favoriteSongs = dbHelper.getFavoriteSongs()
+
+        if (favoriteSongs.isNotEmpty()) {
+            favoriteSongAdapter.submitList(ArrayList(favoriteSongs))
+            tvFavoritesTitle.visibility = View.VISIBLE
+            recyclerFavorites.visibility = View.VISIBLE
+        } else {
+            tvFavoritesTitle.visibility = View.GONE
+            recyclerFavorites.visibility = View.GONE
+        }
+    }
+
+    private fun setupBanner() {
+        val listPlaylists = dbHelper.getSuggestedPlaylists()
         bannerAdapter = BannerPlaylistAdapter(listPlaylists) { playlist ->
-            // --- CHUYỂN TRANG SANG CHI TIẾT PLAYLIST ---
             val fragment = PlaylistDetailFragment()
             val bundle = Bundle()
-
-            // ĐÃ SỬA: Dùng đúng các từ khóa (keys) mà bên PlaylistDetailFragment đang chờ nhận
             bundle.putLong("playlist_id", playlist.id)
             bundle.putString("playlist_name", playlist.name)
-            bundle.putBoolean("is_user_playlist", playlist.type == 0) // type 0 là user, 1 là hệ thống/banner
+            bundle.putBoolean("is_user_playlist", playlist.type == 0)
             bundle.putString("playlist_cover_path", playlist.coverPath)
-
             fragment.arguments = bundle
 
-            // Gọi FragmentManager để thay thế màn hình Home bằng màn hình PlaylistDetail
             requireActivity().supportFragmentManager.beginTransaction()
                 .replace(R.id.fragment_container, fragment)
                 .addToBackStack(null)
                 .commit()
         }
         viewPagerBanner.adapter = bannerAdapter
-
-        // Liên kết ViewPager2 và TabLayout để hiển thị dấu chấm
         TabLayoutMediator(tabLayoutIndicator, viewPagerBanner) { _, _ -> }.attach()
 
-        // Runnable thực hiện việc trượt tới trang tiếp theo
         sliderRunnable = Runnable {
-            val currentItem = viewPagerBanner.currentItem
             val itemCount = bannerAdapter.itemCount
             if (itemCount > 0) {
-                if (currentItem == itemCount - 1) {
-                    viewPagerBanner.setCurrentItem(0, true) // Về lại đầu
-                } else {
-                    viewPagerBanner.setCurrentItem(currentItem + 1, true) // Qua trang kế tiếp
-                }
+                val nextItem = (viewPagerBanner.currentItem + 1) % itemCount
+                viewPagerBanner.setCurrentItem(nextItem, true)
             }
         }
 
-        // Lắng nghe sự kiện chuyển trang để thiết lập vòng lặp lại Handler
         viewPagerBanner.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 super.onPageSelected(position)
                 sliderHandler.removeCallbacks(sliderRunnable)
-                sliderHandler.postDelayed(sliderRunnable, 3000) // Chờ 3 giây thì trượt
+                sliderHandler.postDelayed(sliderRunnable, 3000)
             }
         })
     }
 
-    // --- QUẢN LÝ VÒNG ĐỜI ĐỂ NGỪNG TRƯỢT KHI ẨN FRAGMENT ---
     override fun onPause() {
         super.onPause()
         if (::sliderRunnable.isInitialized) {
@@ -167,14 +179,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         if (::sliderRunnable.isInitialized) {
             sliderHandler.postDelayed(sliderRunnable, 3000)
         }
+        // Cập nhật lại danh sách yêu thích khi quay lại trang chủ
+        updateFavoriteSongsUI()
     }
 
     fun updatePlayingSong(songId: Long) {
         if (::songAdapter.isInitialized) {
             songAdapter.setPlayingSongId(songId)
-            view?.post {
-                songAdapter.notifyDataSetChanged()
-            }
+        }
+        if (::favoriteSongAdapter.isInitialized) {
+            favoriteSongAdapter.setPlayingSongId(songId)
         }
     }
 }

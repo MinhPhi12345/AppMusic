@@ -11,7 +11,7 @@ import com.example.project.model.Artist
 import com.google.android.material.imageview.ShapeableImageView
 
 class ArtistAdapter(
-    private val artistList: List<Artist>,
+    private var artistList: MutableList<Artist>,
     private val onArtistClick: (Artist) -> Unit // THÊM: Sự kiện click
 ) : RecyclerView.Adapter<ArtistAdapter.ArtistViewHolder>() {
 
@@ -42,6 +42,12 @@ class ArtistAdapter(
         holder.itemView.setOnClickListener {
             onArtistClick(artist)
         }
+    }
+
+    fun updateList(newList: List<Artist>) {
+        artistList.clear()
+        artistList.addAll(newList)
+        notifyDataSetChanged()
     }
 
     override fun getItemCount(): Int = artistList.size
