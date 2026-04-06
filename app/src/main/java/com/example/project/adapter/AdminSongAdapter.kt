@@ -1,5 +1,6 @@
 package com.example.project.adapter
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -37,13 +38,21 @@ class AdminSongAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val song = getItem(position)
 
-        // Bind dữ liệu từ database
         holder.tvTitle.text = song.title
-        holder.tvArtistAlbum.text = "${song.artist} • ${song.album ?: "Không có album"}"
+
+        val statusStr = if (song.isPublic == 1) "Công khai" else "Bản nháp"
+        val albumStr = song.album ?: "Single"
+        holder.tvArtistAlbum.text = "${song.artist} • $albumStr • [$statusStr]"
+
+        // Cập nhật mã màu cho Light Theme
+        if (song.isPublic == 0) {
+            holder.tvArtistAlbum.setTextColor(Color.parseColor("#F57C00")) // Cam đậm hơn cho nền trắng
+        } else {
+            holder.tvArtistAlbum.setTextColor(Color.parseColor("#757575")) // Xám đậm
+        }
 
         holder.tvDuration.text = song.duration.formatDuration()
 
-        // Load ảnh bìa
         Glide.with(holder.itemView.context)
             .load(song.coverPath)
             .placeholder(R.drawable.ic_music)
@@ -51,7 +60,6 @@ class AdminSongAdapter(
             .centerCrop()
             .into(holder.imgCover)
 
-        // Sự kiện click
         holder.btnEdit.setOnClickListener { onEditClick(song) }
         holder.btnDelete.setOnClickListener { onDeleteClick(song) }
     }

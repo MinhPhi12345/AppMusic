@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#0F0F0F">
+    android:fillViewport="true"
+    android:background="#F8F9FA">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,216 +13,239 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <!-- Header -->
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="12dp">
+            android:layout_marginBottom="24dp">
 
             <TextView
                 android:id="@+id/tvTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Thêm bài hát mới"
-                android:textSize="22sp"
+                android:text="Thêm Bài Hát Mới"
+                android:textSize="20sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:layout_centerVertical="true" />
+                android:textColor="#5E35B1"
+                android:layout_centerInParent="true"/>
 
             <ImageButton
                 android:id="@+id/btnClose"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_close"
-                app:tint="#AAAAAA"
-                android:contentDescription="Đóng" />
+                app:tint="#757575" />
         </RelativeLayout>
 
-        <!-- Subtitle -->
-        <TextView
-            android:id="@+id/tvSubtitle"
-            android:text="Điền thông tin bài hát mới"
-            android:textColor="#AAAAAA"
-            android:textSize="14sp"
-            android:layout_marginBottom="20dp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"/>
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSongCover"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:layout_gravity="center_horizontal"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp"
+            android:clickable="true"
+            android:focusable="true">
 
-        <!-- Tên bài hát -->
-        <TextView android:text="Tên bài hát *" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <ImageView
+                android:id="@+id/imgCoverPreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_music"
+                android:background="#EEEEEE"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:background="#CCFFFFFF"
+                android:gravity="center"
+                android:text="Thêm ảnh"
+                android:textSize="11sp"
+                android:padding="4dp"
+                android:textColor="#5E35B1"
+                android:textStyle="bold"/>
+        </com.google.android.material.card.MaterialCardView>
+
         <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:boxStrokeColor="#8B5CF6" app:boxBackgroundColor="#1E1E1E">
+            android:id="@+id/tilSongTitle"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            app:boxBackgroundColor="#FFFFFF"
+            android:hint="Tên bài hát *">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nhập tên bài hát"
-                android:textColor="#FFFFFF" />
+                android:textColor="#212121"
+                android:inputType="textCapSentences"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Nghệ sĩ -->
-        <TextView android:text="Nghệ sĩ *" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_marginTop="16dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:boxStrokeColor="#555555" app:boxBackgroundColor="#1E1E1E">
+            android:id="@+id/tilArtist"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:boxBackgroundColor="#FFFFFF"
+            android:hint="Nghệ sĩ *">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etArtist"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nhập tên nghệ sĩ"
-                android:textColor="#FFFFFF" />
+                android:textColor="#212121"
+                android:inputType="textCapWords"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Album -->
-        <TextView android:text="Album" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_marginTop="16dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:boxStrokeColor="#555555" app:boxBackgroundColor="#1E1E1E">
+            android:id="@+id/tilAlbum"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:boxBackgroundColor="#FFFFFF"
+            android:hint="Tên Album">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAlbum"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nhập tên album"
-                android:textColor="#FFFFFF" />
+                android:textColor="#212121"
+                android:inputType="textCapWords"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Thể loại -->
-        <TextView android:text="Thể loại" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_marginTop="16dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu"
+            android:id="@+id/tilGenre"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:boxStrokeColor="#555555"
-            app:boxBackgroundColor="#1E1E1E"
-            app:hintEnabled="false">
+            android:layout_marginTop="12dp"
+            app:boxBackgroundColor="#FFFFFF"
+            android:hint="Thể loại">
             <AutoCompleteTextView
                 android:id="@+id/spinnerGenre"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none"
-                android:hint="Chọn thể loại"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#AAAAAA"/>
+                android:textColor="#212121"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- File nhạc + Thời lượng -->
-        <TextView
-            android:text="File nhạc *"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:layout_marginTop="20dp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="8dp">
-
-            <TextView
-                android:id="@+id/tvAudioName"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:text="Chưa chọn file nhạc"
-                android:textColor="#BBBBBB"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnChooseAudio"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:text="Chọn file"
-                android:textAllCaps="false"
-                android:backgroundTint="#8B5CF6"
-                android:textColor="#FFFFFF" />
-        </LinearLayout>
-
-        <!-- Ảnh bìa -->
-        <TextView
-            android:text="Ảnh bìa"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:layout_marginTop="20dp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"/>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="8dp">
-
-            <ImageView
-                android:id="@+id/imgCoverPreview"
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:scaleType="centerCrop"
-                android:background="@drawable/bg_image_placeholder"
-                android:src="@drawable/ic_image" />
-
-            <Button
-                android:id="@+id/btnChooseImage"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginStart="16dp"
-                android:text="Chọn ảnh"
-                android:textAllCaps="false"
-                android:backgroundTint="#8B5CF6"
-                android:textColor="#FFFFFF" />
-        </LinearLayout>
-
-        <!-- Lời bài hát -->
-        <TextView android:text="Lời bài hát" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_marginTop="20dp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:boxStrokeColor="#555555" app:boxBackgroundColor="#1E1E1E">
+            android:id="@+id/tilLyrics"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:boxBackgroundColor="#FFFFFF"
+            android:hint="Lời bài hát (Lyrics)">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etLyrics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nhập lời bài hát..."
-                android:minLines="4"
+                android:minLines="3"
                 android:gravity="top"
-                android:textColor="#FFFFFF" />
+                android:textColor="#212121"
+                android:inputType="textMultiLine"/>
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Buttons -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/btnChooseAudio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="12dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="#D1D1D1"
+            app:cardElevation="0dp"
+            android:clickable="true"
+            android:focusable="true">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="12dp"
+                android:gravity="center_vertical">
+                <ImageView
+                    android:id="@+id/icAudio"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_music"
+                    app:tint="#5E35B1"/>
+                <TextView
+                    android:id="@+id/tvAudioName"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:text="Chưa chọn file nhạc *"
+                    android:textColor="#424242"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="end"
-            android:layout_marginTop="32dp">
+            android:gravity="center_vertical"
+            android:layout_marginTop="20dp"
+            android:paddingHorizontal="4dp">
 
-            <Button
-                android:id="@+id/btnCancel"
-                android:text="Hủy"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#333333"
-                android:layout_marginEnd="8dp"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"/>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Trạng thái công khai"
+                    android:textStyle="bold"
+                    android:textColor="#212121"
+                    android:textSize="15sp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hiển thị bài hát cho tất cả người dùng"
+                    android:textColor="#616161"
+                    android:textSize="12sp"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
 
-            <Button
-                android:id="@+id/btnSave"
-                android:text="Thêm bài hát"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#8B5CF6"
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchPublic"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"/>
+                android:layout_height="wrap_content"
+                android:checked="true"
+                app:thumbTint="@color/white"
+                app:trackDecorationTint="#5E35B1" />
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:weightSum="2">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancel"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Hủy"
+                android:textColor="#757575"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSave"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Thêm bài hát"
+                app:backgroundTint="#5E35B1"
+                app:cornerRadius="12dp"/>
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

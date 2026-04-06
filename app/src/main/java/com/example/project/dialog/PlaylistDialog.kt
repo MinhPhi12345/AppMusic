@@ -5,77 +5,69 @@ import android.net.Uri
 import android.view.LayoutInflater
 import android.widget.*
 import com.example.project.R
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 
 class PlaylistDialog(
     private val context: Context,
     private val isEditMode: Boolean = false,
     private val playlistName: String? = null,
     private val coverUri: Uri? = null,
-    private val isBanner: Boolean = false, // THÊM: Truyền trạng thái banner cũ vào (nếu đang edit)
+    private val isBanner: Boolean = false,
     private val onPickImage: (ImageView) -> Unit,
-    private val onSave: (String, Uri?, Boolean) -> Unit // THÊM: Truyền kết quả Checkbox về (Boolean)
+    private val onSave: (String, Uri?, Boolean) -> Unit
 ) {
 
     fun show() {
-
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_playlist, null)
 
         val etName = view.findViewById<EditText>(R.id.etPlaylistName)
         val imgCover = view.findViewById<ImageView>(R.id.imgPlaylistCover)
-        val btnChoose = view.findViewById<Button>(R.id.btnChoosePlaylistImage)
-        val btnSave = view.findViewById<Button>(R.id.btnSave)
-        val btnCancel = view.findViewById<Button>(R.id.btnCancel)
+        val cardCover = view.findViewById<MaterialCardView>(R.id.cardPlaylistCover) // Bấm vào Card để chọn ảnh
+        val btnSave = view.findViewById<MaterialButton>(R.id.btnSave)
+        val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancel)
         val tvTitle = view.findViewById<TextView>(R.id.tvTitle)
         val tvSubtitle = view.findViewById<TextView>(R.id.tvSubtitle)
 
-        // THÊM: Ánh xạ CheckBox
-        val cbBanner = view.findViewById<CheckBox>(R.id.cbBanner)
+        // Dùng MaterialSwitch thay vì CheckBox
+        val switchBanner = view.findViewById<MaterialSwitch>(R.id.switchBanner)
 
-        // Title
         if (isEditMode) {
-            tvTitle.text = "Chỉnh sửa playlist"
-            tvSubtitle.text = "Cập nhật thông tin playlist"
+            tvTitle.text = "Chỉnh sửa Playlist"
+            tvSubtitle.text = "Cập nhật thông tin và ảnh bìa"
             btnSave.text = "Cập nhật"
         }
 
         etName.setText(playlistName ?: "")
-        cbBanner.isChecked = isBanner // Đánh dấu sẵn nếu playlist này đang ở trên banner
+        switchBanner.isChecked = isBanner
 
         // Load ảnh cũ
-        coverUri?.let {
-            imgCover.setImageURI(it)
-        }
+        coverUri?.let { imgCover.setImageURI(it) }
 
-        // Click chọn ảnh
-        val imagePickerListener = { onPickImage(imgCover) }
-        imgCover.setOnClickListener { imagePickerListener() }
-        btnChoose.setOnClickListener { imagePickerListener() }
+        // Bấm vào vùng CardView chứa ảnh để mở thư viện
+        cardCover.setOnClickListener { onPickImage(imgCover) }
 
-        // 1. Khởi tạo builder của Material
         val builder = MaterialAlertDialogBuilder(context)
             .setView(view)
             .setCancelable(false)
 
         val dialog = builder.create()
-
-        // 2. Tùy chỉnh màu nền cho Dialog (vì bạn dùng background đen #0F0F0F trong XML)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         btnSave.setOnClickListener {
             val name = etName.text.toString().trim()
             if (name.isEmpty()) {
-                etName.error = "Nhập tên playlist"
+                etName.error = "Vui lòng nhập tên Playlist"
                 return@setOnClickListener
             }
 
-            // THÊM: Gửi kèm trạng thái cbBanner.isChecked về nơi gọi Dialog
-            onSave(name, null, cbBanner.isChecked)
+            onSave(name, null, switchBanner.isChecked)
             dialog.dismiss()
         }
 
         btnCancel.setOnClickListener { dialog.dismiss() }
-
         dialog.show()
     }
 }

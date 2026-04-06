@@ -1,118 +1,156 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="#0F0F0F"
-    android:padding="24dp">
+    android:fillViewport="true"
+    android:background="#F8F9FA">
 
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:paddingBottom="12dp">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
 
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:text="Tạo playlist mới"
-            android:textColor="#FFFFFF"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-    </RelativeLayout>
+            android:text="Tạo Playlist Mới"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#5E35B1"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="4dp"/>
 
-    <TextView
-        android:id="@+id/tvSubtitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp"
-        android:text="Tạo playlist mới và thêm bài hát sau"
-        android:textColor="#AAAAAA"
-        android:textSize="14sp" />
+        <TextView
+            android:id="@+id/tvSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:text="Tạo playlist và thêm bài hát sau"
+            android:textColor="#757575"
+            android:textSize="13sp"
+            android:layout_gravity="center_horizontal"/>
 
-    <TextView android:text="Tên playlist *" android:textColor="#FFFFFF" android:textSize="14sp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        app:boxStrokeColor="#8B5CF6"
-        app:boxBackgroundColor="#1E1E1E">
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etPlaylistName"
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPlaylistCover"
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:layout_gravity="center_horizontal"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="2dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/imgPlaylistCover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_image"
+                android:background="#EEEEEE"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chạm để chọn ảnh"
+                android:textSize="11sp"
+                android:textColor="#757575"
+                android:layout_gravity="bottom"
+                android:gravity="center"
+                android:paddingVertical="6dp"
+                android:background="#CCFFFFFF"/>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="* Để trống nếu muốn dùng ảnh mặc định"
+            android:textColor="#9E9E9E"
+            android:textSize="11sp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"/>
+
+        <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Nhập tên playlist"
-            android:textColor="#FFFFFF" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:layout_marginTop="20dp"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            app:boxBackgroundColor="#FFFFFF"
+            android:hint="Tên Playlist *">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPlaylistName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#212121"
+                android:inputType="textCapSentences"/>
+        </com.google.android.material.textfield.TextInputLayout>
 
-    <TextView
-        android:text="Ảnh bìa (tùy chọn)"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:layout_marginTop="16dp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="24dp"
+            android:paddingHorizontal="4dp">
 
-    <ImageView
-        android:id="@+id/imgPlaylistCover"
-        android:layout_width="120dp"
-        android:layout_height="120dp"
-        android:layout_marginTop="8dp"
-        android:background="#1E1E1E"
-        android:padding="8dp"
-        android:scaleType="centerCrop"
-        android:src="@drawable/ic_image" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Đưa lên Banner"
+                    android:textStyle="bold"
+                    android:textColor="#212121"
+                    android:textSize="15sp"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hiển thị playlist ở slider đầu trang chủ"
+                    android:textColor="#616161"
+                    android:textSize="12sp"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
 
-    <Button
-        android:id="@+id/btnChoosePlaylistImage"
-        android:layout_width="wrap_content"
-        android:layout_height="40dp"
-        android:text="Chọn ảnh"
-        android:layout_marginTop="8dp"
-        android:backgroundTint="#444444"
-        android:textColor="#FFFFFF"/>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchBanner"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="false"
+                app:thumbTint="@color/white"
+                app:trackDecorationTint="#5E35B1" />
+        </LinearLayout>
 
-    <TextView
-        android:text="Để trống để sử dụng ảnh mặc định"
-        android:textColor="#777777"
-        android:textSize="12sp"
-        android:layout_marginTop="4dp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:weightSum="2">
 
-    <CheckBox
-        android:id="@+id/cbBanner"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Đưa lên Banner trang chủ"
-        android:textColor="#FFFFFF"
-        android:buttonTint="#8B5CF6" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancel"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Hủy"
+                android:textColor="#757575"/>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="end"
-        android:layout_marginTop="24dp">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSave"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Lưu Playlist"
+                app:backgroundTint="#5E35B1"
+                app:cornerRadius="12dp"/>
+        </LinearLayout>
 
-        <Button
-            android:id="@+id/btnCancel"
-            android:text="Hủy"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#333333"
-            android:layout_marginEnd="8dp"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"/>
-
-        <Button
-            android:id="@+id/btnSave"
-            android:text="Tạo"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#8B5CF6"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"/>
     </LinearLayout>
-
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>

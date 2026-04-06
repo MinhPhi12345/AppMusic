@@ -1,56 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView
+<com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardItemContainer"
     android:layout_width="150dp"
     android:layout_height="220dp"
     android:layout_marginEnd="12dp"
     android:layout_marginBottom="8dp"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="4dp"
-    app:cardBackgroundColor="#1E1E1E"
-
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"> <LinearLayout
-    android:id="@+id/layout_container_create"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:gravity="center"
-    android:orientation="vertical">
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="140dp"
-        android:background="#2A2A2A">
-
-        <ImageView
-            android:layout_width="60dp"  android:layout_height="60dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_add"
-            app:tint="#FFFFFF" />
-    </FrameLayout>
+    android:foreground="?attr/selectableItemBackground"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="2dp"
+    app:strokeColor="#7C4DFF">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_vertical"
-        android:orientation="vertical"
-        android:padding="12dp"> <TextView
-        android:id="@+id/txtCreatePlaylist"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Tạo playlist"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:gravity="center"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/txtSubtitleCreate"
+        <FrameLayout
+            android:id="@+id/layoutHeaderCreate"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Thêm danh sách mới"
-            android:textColor="#AAAAAA"
-            android:textSize="11sp" />
+            android:layout_height="140dp"
+            android:background="#F3E5F5">
+
+            <View
+                android:layout_width="99dp"
+                android:layout_height="102dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_circle_white" />
+
+            <ImageView
+                android:id="@+id/imgPlaylist"
+                android:layout_width="66dp"
+                android:layout_height="71dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_add"
+                app:tint="#7C4DFF" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:id="@+id/txtPlaylistName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tạo mới"
+                android:textColor="#7C4DFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Bấm để thêm ngay"
+                android:textColor="#9E9E9E"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

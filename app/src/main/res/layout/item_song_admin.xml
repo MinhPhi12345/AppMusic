@@ -1,83 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardSongContainer"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    app:cardBackgroundColor="#1E1E1E"
-    app:cardCornerRadius="12dp"
-    app:cardElevation="0dp">
+    android:layout_marginBottom="2dp"
+    android:layout_marginStart="0dp"
+    android:layout_marginEnd="0dp"
+    app:cardBackgroundColor="?attr/colorSurface"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="0.5dp"
+    app:strokeColor="#F0F0F0">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="12dp">
+        android:paddingVertical="12dp"
+        android:paddingHorizontal="16dp">
 
-        <!-- Ảnh bìa -->
-        <ImageView
-            android:id="@+id/imgCover"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="52dp"
             android:layout_height="52dp"
-            android:scaleType="centerCrop"
-            android:contentDescription="Ảnh bìa" />
+            app:cardCornerRadius="8dp"
+            app:cardElevation="0dp">
+            <ImageView
+                android:id="@+id/imgCover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_music" />
+        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Thông tin bài hát -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:layout_marginStart="12dp">
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="8dp">
 
             <TextView
                 android:id="@+id/tvTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
+                android:textColor="#7C4DFF"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:ellipsize="end"
+                android:text="Tên bài hát" />
 
             <TextView
                 android:id="@+id/tvArtistAlbum"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#AAAAAA"
-                android:textSize="13.5sp"
+                android:textColor="#9E9E9E"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp"
                 android:maxLines="1"
-                android:ellipsize="end" />
-
+                android:ellipsize="end"
+                android:text="Album • Thể loại" />
         </LinearLayout>
 
-        <!-- Thời lượng -->
         <TextView
             android:id="@+id/tvDuration"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#BBBBBB"
-            android:textSize="13.5sp"
-            android:layout_marginEnd="12dp" />
+            android:textColor="#BDBDBD"
+            android:textSize="12sp"
+            android:layout_marginEnd="8dp"
+            android:text="03:45" />
 
-        <!-- Nút Edit & Delete -->
         <ImageButton
             android:id="@+id/btnEdit"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_edit"
-            android:contentDescription="Chỉnh sửa" />
+            app:tint="#7C4DFF"
+            android:padding="10dp" />
 
         <ImageButton
             android:id="@+id/btnDelete"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_close"
             app:tint="#FF5252"
-            android:contentDescription="Xóa" />
+            android:padding="10dp" />
 
     </LinearLayout>
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

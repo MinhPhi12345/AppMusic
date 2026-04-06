@@ -1,5 +1,6 @@
 package com.example.project.fragment
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -33,17 +34,19 @@ class SongsFragment : Fragment() {
 
         dbHelper = SongDatabaseHelper(requireContext())
 
-        // 1. Khởi tạo adapter
+        val currentThemeColor = Color.parseColor("#5E35B1")
+
         songAdapter = SongAdapter(
+            primaryColor = currentThemeColor,
             showNumber = false,
-            isPlaylistView = true, // THÊM: Hiện dạng danh sách ngang cho đẹp và đồng bộ
+            isPlaylistView = true,
             onSongClick = { song ->
-                // ĐÃ SỬA: Lấy toàn bộ danh sách hiện tại từ Adapter để gửi cho MainActivity
+                // ĐÃ SỬA: Gọi qua instance cho đồng bộ
                 val allSongs = songAdapter.currentList
-                (activity as? MainActivity)?.playSong(song, allSongs)
+                MainActivity.instance?.playSong(song, allSongs)
             },
-            onMoreClick = { song, view ->
-                // Logic menu (Xóa, thêm vào playlist...)
+            onMoreClick = { song, anchorView ->
+                // Mở Menu (Xóa, thêm vào playlist...)
             }
         )
 
@@ -69,10 +72,11 @@ class SongsFragment : Fragment() {
         super.onResume()
         loadSongs()
 
-        // Cập nhật màu tím cho bài đang phát ngay khi quay lại tab
         MainActivity.currentPlayingSong?.let { song ->
-            songAdapter.setPlayingSongId(song.id)
-            songAdapter.notifyDataSetChanged()
+            if (::songAdapter.isInitialized) {
+                songAdapter.setPlayingSongId(song.id)
+                songAdapter.notifyDataSetChanged()
+            }
         }
     }
 

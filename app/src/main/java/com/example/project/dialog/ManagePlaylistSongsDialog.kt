@@ -1,13 +1,14 @@
 package com.example.project.dialog
 
 import android.app.Dialog
-import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
@@ -20,14 +21,17 @@ import com.example.project.adapter.AddSongToPlaylistAdapter
 import com.example.project.adapter.PlaylistSongAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.model.Song
+import com.example.project.utils.SessionManager // Bổ sung để lấy ID nghệ sĩ
 
 class ManagePlaylistSongsDialog(
     private val playlistId: Long,
     private val playlistName: String,
+    private val isAlbum: Boolean = false, // ĐÃ THÊM BIẾN NÀY
     private val onDataChanged: (() -> Unit)? = null
 ) : DialogFragment() {
 
     private lateinit var db: SongDatabaseHelper
+    private lateinit var sessionManager: SessionManager
     private lateinit var tvTitle: TextView
     private lateinit var tvSongCount: TextView
     private lateinit var etSearchSong: EditText
@@ -39,52 +43,56 @@ class ManagePlaylistSongsDialog(
 
     private var availableSongs: List<Song> = emptyList()
 
-    // SỬA ĐỔI: Sử dụng onCreateDialog đúng cách
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val inflater = LayoutInflater.from(requireContext())
-        val view = inflater.inflate(R.layout.dialog_manage_playlist_song, null)
+        val view = inflater.inflate(R.layout.dialog_manager_playlist_song, null)
 
         db = SongDatabaseHelper(requireContext())
+        sessionManager = SessionManager(requireContext())
 
-        // Phải truyền 'view' vào initViews để tìm ID bên trong nó
         initViews(view)
         setupAdapters()
         loadDataSafe()
         setupSearch()
 
-        // Gán sự kiện nút đóng ngay tại đây
-        view.findViewById<ImageButton>(R.id.btnClose)?.setOnClickListener {
-            dismiss()
-        }
+        view.findViewById<ImageButton>(R.id.btnClose)?.setOnClickListener { dismiss() }
 
-        val builder = AlertDialog.Builder(requireContext())
-        builder.setView(view)
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(view)
+            .create()
 
-        val dialog = builder.create()
-        // Làm cho nền dialog trong suốt nếu bạn có dùng bo góc trong XML
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         return dialog
     }
 
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.apply {
+            val width = (resources.displayMetrics.widthPixels * 0.95).toInt()
+            setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+    }
+
     private fun initViews(view: View) {
-        // QUAN TRỌNG: Phải là view.findViewById
         tvTitle = view.findViewById(R.id.tvTitle)
         tvSongCount = view.findViewById(R.id.tvSongCount)
         etSearchSong = view.findViewById(R.id.etSearchSong)
         recyclerPlaylistSongs = view.findViewById(R.id.recyclerPlaylistSongs)
         recyclerAllSongs = view.findViewById(R.id.recyclerAllSongs)
 
-        tvTitle.text = "Quản lý bài hát - $playlistName"
+        val prefix = if (isAlbum) "Album" else "Playlist"
+        tvTitle.text = "Quản lý - $prefix $playlistName"
+
+        dialog?.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
     }
 
     private fun setupAdapters() {
-        // Adapter cho danh sách bài hát ĐANG CÓ trong playlist (để xóa)
         playlistSongAdapter = PlaylistSongAdapter { song ->
             removeSongFromPlaylist(song)
         }
 
-        // Adapter cho danh sách bài hát CHƯA CÓ (để thêm)
         addSongAdapter = AddSongToPlaylistAdapter { song ->
             addSongToPlaylist(song)
         }
@@ -99,27 +107,53 @@ class ManagePlaylistSongsDialog(
     private fun loadDataSafe() {
         if (!isAdded) return
 
-        val playlistSongs = db.getSongsInPlaylist(playlistId)
-        val notInPlaylist = db.getSongsNotInPlaylist(playlistId)
+        // 1. LẤY NHỮNG BÀI ĐÃ CÓ
+        val inListSongs = if (isAlbum) {
+            db.getSongsByAlbum(playlistId)
+        } else {
+            db.getSongsInPlaylist(playlistId)
+        }
 
-        playlistSongAdapter.submitList(playlistSongs)
-        addSongAdapter.submitList(notInPlaylist)
+        // 2. LẤY NHỮNG BÀI ĐỂ THÊM
+        val notInListSongs = if (isAlbum) {
+            // NẾU LÀ ALBUM: Chỉ hiển thị nhạc của chính Nghệ Sĩ này, mà chưa thuộc album nào
+            val mySongs = db.getSongsByArtistId(sessionManager.getUserId())
+            mySongs.filter { it.albumId != playlistId }
+        } else {
+            // NẾU LÀ PLAYLIST: Hiển thị tất cả nhạc chưa nằm trong playlist này
+            db.getSongsNotInPlaylist(playlistId)
+        }
 
-        availableSongs = notInPlaylist
-        tvSongCount.text = "Bài hát (${playlistSongs.size})"
+        playlistSongAdapter.submitList(inListSongs)
+        addSongAdapter.submitList(notInListSongs)
+
+        availableSongs = notInListSongs
+        val label = if (isAlbum) "Đang có trong Album" else "Đang có trong Playlist"
+        tvSongCount.text = "$label (${inListSongs.size})"
     }
 
     private fun addSongToPlaylist(song: Song) {
-        val success = db.addSongToPlaylist(playlistId, song.id)
+        // NGÃ RẼ LOGIC DATABASE
+        val success = if (isAlbum) {
+            db.updateSong(id = song.id, albumId = playlistId)
+        } else {
+            db.addSongToPlaylist(playlistId, song.id)
+        }
+
         if (success) {
             loadDataSafe()
-            etSearchSong.text.clear() // Xóa search sau khi thêm
             onDataChanged?.invoke()
         }
     }
 
     private fun removeSongFromPlaylist(song: Song) {
-        val success = db.removeSongFromPlaylist(playlistId, song.id)
+        // NGÃ RẼ LOGIC DATABASE
+        val success = if (isAlbum) {
+            db.updateSong(id = song.id, albumId = -1L)
+        } else {
+            db.removeSongFromPlaylist(playlistId, song.id)
+        }
+
         if (success) {
             loadDataSafe()
             onDataChanged?.invoke()
@@ -143,10 +177,19 @@ class ManagePlaylistSongsDialog(
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
+
+        etSearchSong.setOnEditorActionListener { v, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                etSearchSong.clearFocus()
+                val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.hideSoftInputFromWindow(v.windowToken, 0)
+                return@setOnEditorActionListener true
+            }
+            false
+        }
     }
 
     override fun onDestroyView() {
-        // Giải phóng adapter để tránh memory leak
         recyclerPlaylistSongs.adapter = null
         recyclerAllSongs.adapter = null
         super.onDestroyView()

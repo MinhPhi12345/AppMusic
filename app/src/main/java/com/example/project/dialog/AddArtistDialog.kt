@@ -44,6 +44,10 @@ class AddArtistDialog(private val onArtistAdded: (String, Uri?) -> Unit) : Dialo
 
         imgPreview = view.findViewById(R.id.imgArtistPreview)
         edtName = view.findViewById(R.id.edtArtistName)
+
+        // Bạn có thể cho phép bấm thẳng vào ảnh để chọn luôn cho tiện
+        imgPreview.setOnClickListener { pickImageLauncher.launch("image/*") }
+
         val btnChooseImage = view.findViewById<MaterialButton>(R.id.btnChooseImage)
         val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancel)
         val btnCreate = view.findViewById<MaterialButton>(R.id.btnCreate)
@@ -79,8 +83,8 @@ class AddArtistDialog(private val onArtistAdded: (String, Uri?) -> Unit) : Dialo
         dialog?.window?.apply {
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            // Làm cho vùng ngoài Dialog tối đi một chút để nổi bật Dialog
-            setDimAmount(0.7f)
+            // Giảm độ mờ viền ngoài để giao diện Light Theme thoáng đãng hơn
+            setDimAmount(0.5f)
         }
     }
 }

@@ -7,24 +7,28 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.example.project.model.User
 
 class UserDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "UserDB", null, 7) {
+    SQLiteOpenHelper(context, "UserDB", null, 8) { // Tăng version lên 8
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE users (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-                    "username TEXT," +
-                    "phone TEXT," +
-                    "email TEXT," +
+                    "username TEXT UNIQUE," +
+                    "phone TEXT UNIQUE," +
+                    "email TEXT UNIQUE," +
                     "password TEXT," +
                     "role TEXT DEFAULT 'user'," +
-                    "isLoggedIn INTEGER DEFAULT 0," +
                     "createdAt TEXT)"
         )
 
         // Tài khoản Admin mặc định
         db.execSQL(
             "INSERT INTO users (username, email, password, role) VALUES ('Admin','admin@gmail.com','123456','admin')"
+        )
+
+        // Tài khoản Artist mặc định
+        db.execSQL(
+            "INSERT INTO users (username, email, password, role) VALUES ('Artist','artist@gmail.com','123456','artist')"
         )
     }
 
@@ -33,7 +37,7 @@ class UserDatabaseHelper(context: Context) :
         onCreate(db)
     }
 
-    // --- CÁC HÀM ĐĂNG KÝ ---
+    // --- CÁC HÀM ĐĂNG KÝ  ---
     fun insertUser(username: String, phone: String, password: String): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
@@ -58,10 +62,9 @@ class UserDatabaseHelper(context: Context) :
         return db.insert("users", null, values)
     }
 
-    // --- CÁC HÀM ĐĂNG NHẬP (Trả về ID người dùng) ---
+    // --- CÁC HÀM ĐĂNG NHẬP  ---
     fun checkUserByEmail(email: String, password: String): Int {
-        val db = writableDatabase
-        // Sử dụng TRIM để loại bỏ dấu cách thừa, tránh lỗi sai mật khẩu vô lý
+        val db = readableDatabase // Dùng readableDatabase khi chỉ đọc (SELECT)
         val cursor = db.rawQuery(
             "SELECT id FROM users WHERE (email=? OR username=?) AND password=?",
             arrayOf(email.trim(), email.trim(), password.trim())
@@ -70,16 +73,13 @@ class UserDatabaseHelper(context: Context) :
         var userId = -1
         if (cursor.moveToFirst()) {
             userId = cursor.getInt(0)
-            // Cập nhật trạng thái Login
-            db.execSQL("UPDATE users SET isLoggedIn = 0")
-            db.execSQL("UPDATE users SET isLoggedIn = 1 WHERE id = ?", arrayOf(userId))
         }
         cursor.close()
         return userId
     }
 
     fun checkUser(phone: String, password: String): Int {
-        val db = writableDatabase
+        val db = readableDatabase
         val cursor = db.rawQuery(
             "SELECT id FROM users WHERE (phone=? OR username=?) AND password=?",
             arrayOf(phone.trim(), phone.trim(), password.trim())
@@ -88,31 +88,23 @@ class UserDatabaseHelper(context: Context) :
         var userId = -1
         if (cursor.moveToFirst()) {
             userId = cursor.getInt(0)
-            db.execSQL("UPDATE users SET isLoggedIn = 0")
-            db.execSQL("UPDATE users SET isLoggedIn = 1 WHERE id = ?", arrayOf(userId))
         }
         cursor.close()
         return userId
     }
 
-    // Lấy thông tin User hiện tại
-    fun getCurrentUser(): User? {
+    // --- LẤY THÔNG TIN USER THEO ID ---
+    fun getUserById(userId: Int): User? {
         val db = readableDatabase
         val cursor = db.rawQuery(
-            "SELECT id, role, username FROM users WHERE isLoggedIn = 1 LIMIT 1",
-            null
+            "SELECT id, role, username FROM users WHERE id = ?",
+            arrayOf(userId.toString())
         )
         var user: User? = null
         if (cursor.moveToFirst()) {
-            // Đảm bảo Model User(id, role, name) khớp thứ tự này
             user = User(cursor.getInt(0), cursor.getString(1), cursor.getString(2))
         }
         cursor.close()
         return user
-    }
-
-    fun logout() {
-        val db = writableDatabase
-        db.execSQL("UPDATE users SET isLoggedIn = 0")
     }
 }

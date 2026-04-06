@@ -88,7 +88,6 @@ class AdminPlaylistsFragment : Fragment() {
     }
 
     private fun loadPlaylists() {
-        // ĐÃ SỬA: Truyền ADMIN_ID vào để thỏa mãn hàm getAllPlaylists(userId: Int)
         allPlaylists = db.getAllPlaylists(ADMIN_ID)
 
         adapter.submitList(allPlaylists)
@@ -114,12 +113,11 @@ class AdminPlaylistsFragment : Fragment() {
         ) { name, _, isBannerChecked ->
             val playlistType = if (isBannerChecked) 1 else 0
 
-            // ĐÃ SỬA: Truyền đúng thứ tự: (name, userId, coverUri, type)
             val successId = db.insertPlaylist(name, ADMIN_ID, selectedImageUri, playlistType)
 
             if (successId != -1L) {
                 loadPlaylists()
-                Toast.makeText(requireContext(), "Đã thêm playlist hệ thống", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Đã thêm Playlist thành công", Toast.LENGTH_SHORT).show()
             }
         }
         dialog.show()
@@ -163,7 +161,6 @@ class AdminPlaylistsFragment : Fragment() {
     }
 
     fun addPlaylist(name: String, uri: Uri?) {
-        // ĐÃ SỬA: Truyền đúng thứ tự tham số cho insertPlaylist
         db.insertPlaylist(name, ADMIN_ID, uri, 1) // 1 là TYPE_SUGGESTED
         loadPlaylists()
     }

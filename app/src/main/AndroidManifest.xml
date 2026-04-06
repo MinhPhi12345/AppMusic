@@ -3,46 +3,62 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.example.project">
 
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" /> <application
-    android:allowBackup="true"
-    android:dataExtractionRules="@xml/data_extraction_rules"
-    android:fullBackupContent="@xml/backup_rules"
-    android:icon="@mipmap/ic_launcher"
-    android:label="@string/app_name"
-    android:roundIcon="@mipmap/ic_launcher_round"
-    android:supportsRtl="true"
-    android:theme="@style/Theme.Project"
-    android:requestLegacyExternalStorage="true"
-    tools:targetApi="31">
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
-    <activity
-        android:name=".activity.MainActivity"
-        android:exported="true">
-        <intent-filter>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
-    </activity>
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:requestLegacyExternalStorage="true"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Project"
+        tools:targetApi="31">
 
-    <activity
-        android:name=".activity.LoginActivity"
-        android:exported="false"
-        android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".activity.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
 
-    <activity android:name=".auth.RegisterChooseActivity" android:exported="false" />
-    <activity android:name=".auth.RegisterEmailActivity" android:exported="false" />
-    <activity android:name=".auth.RegisterPhoneActivity" android:exported="false" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".activity.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".auth.RegisterChooseActivity"
+            android:exported="false" />
+        <activity
+            android:name=".auth.RegisterEmailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".auth.RegisterPhoneActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.AdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.SongDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.HomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.SearchActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ArtistStudioActivity"
+            android:exported="false" />
 
-    <activity android:name=".activity.AdminActivity" android:exported="false" />
-
-    <activity android:name=".activity.SongDetailActivity" android:exported="false" />
-    <activity android:name=".activity.HomeActivity" android:exported="false" />
-    <activity android:name=".activity.SearchActivity" android:exported="false" />
-
-</application>
+    </application>
 
 </manifest>
