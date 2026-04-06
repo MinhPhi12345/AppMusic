@@ -4,15 +4,15 @@
     android:layout_width="match_parent"
     android:layout_height="80dp"
     android:layout_margin="6dp"
-    app:cardCornerRadius="10dp"
-    app:cardElevation="2dp">
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:cardBackgroundColor="@android:color/transparent">
 
     <RelativeLayout
         android:id="@+id/rlGenre"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#3F51B5"
-        android:padding="12dp">
+        android:padding="16dp">
 
         <TextView
             android:id="@+id/tvGenreName"
@@ -22,17 +22,24 @@
             android:layout_alignParentTop="true"
             android:text="Pop"
             android:textColor="@android:color/white"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:shadowColor="#40000000"
+            android:shadowDx="1"
+            android:shadowDy="1"
+            android:shadowRadius="2"/>
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_alignParentEnd="true"
             android:layout_alignParentBottom="true"
-            android:alpha="0.3"
-            android:rotation="25"
-            android:src="@drawable/ic_music" />
+            android:layout_marginEnd="-10dp"
+            android:layout_marginBottom="-10dp"
+            android:alpha="0.25"
+            android:rotation="15"
+            android:src="@drawable/ic_music"
+            app:tint="@android:color/white" />
 
     </RelativeLayout>
 </androidx.cardview.widget.CardView>
