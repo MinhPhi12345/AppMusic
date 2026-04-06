@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.project.R
 import com.example.project.model.Song
+import com.example.project.shared.formatDuration // Cần import thêm hàm format
 
 class AddSongToPlaylistAdapter(
     private val onAddClick: (Song) -> Unit
@@ -42,10 +43,9 @@ class AddSongToPlaylistAdapter(
         holder.tvTitle.text = song.title
         holder.tvArtist.text = song.artist
 
-        // Hiển thị thời lượng
-        holder.tvDuration.text = song.duration ?: "--:--"
+        // Đồng bộ hiển thị format thời gian thay vì chuỗi thô
+        holder.tvDuration.text = song.duration.formatDuration()
 
-        // Load ảnh bìa thật từ coverPath
         Glide.with(holder.itemView.context)
             .load(song.coverPath)
             .placeholder(R.drawable.ic_music)

@@ -1,13 +1,16 @@
 package com.example.project.fragment
 
 import android.content.Context
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.project.R
@@ -16,7 +19,10 @@ import com.example.project.adapter.PlaylistAdapter
 import com.example.project.adapter.SuggestedPlaylistAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.databinding.FragmentPlaylistBinding
-import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.textfield.TextInputEditText
 
 class PlaylistFragment : Fragment() {
 
@@ -63,8 +69,12 @@ class PlaylistFragment : Fragment() {
     }
 
     private fun initAdapters() {
+        // Cập nhật màu tím mới để đồng bộ với toàn bộ App
+        val currentThemeColor = Color.parseColor("#5E35B1")
+
         userPlaylistAdapter = PlaylistAdapter(
             playlists = mutableListOf(),
+            primaryColor = currentThemeColor,
             onCreateClick = { showCreatePlaylistDialog() },
             onPlaylistClick = { playlist ->
                 (requireActivity() as? MainActivity)?.openPlaylistDetail(
@@ -105,32 +115,40 @@ class PlaylistFragment : Fragment() {
         dialog.setContentView(R.layout.dialog_playlist)
 
         dialog.window?.apply {
-            setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
-            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         }
 
-        val etName = dialog.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etPlaylistName)
-        val btnChooseImg = dialog.findViewById<android.widget.Button>(R.id.btnChoosePlaylistImage)
-        val btnSave = dialog.findViewById<android.widget.Button>(R.id.btnSave)
-        val btnCancel = dialog.findViewById<android.widget.Button>(R.id.btnCancel)
+        // --- CẬP NHẬT ÁNH XẠ THEO LAYOUT MỚI ---
+        val etName = dialog.findViewById<TextInputEditText>(R.id.etPlaylistName)
+        val cardCover = dialog.findViewById<MaterialCardView>(R.id.cardPlaylistCover) // Bấm vào Card để chọn ảnh
         val imgCover = dialog.findViewById<ImageView>(R.id.imgPlaylistCover)
+        val btnSave = dialog.findViewById<MaterialButton>(R.id.btnSave)
+        val btnCancel = dialog.findViewById<MaterialButton>(R.id.btnCancel)
+
+        val switchBanner = dialog.findViewById<MaterialSwitch>(R.id.switchBanner)
+
+        // 💡 LÔ-GÍC QUAN TRỌNG: Ẩn phần Đưa lên Banner đối với người dùng bình thường
+        val bannerContainer = switchBanner?.parent as? LinearLayout
+        bannerContainer?.visibility = View.GONE
 
         dialogPreviewImg = imgCover
         selectedCoverUri = null
 
-        btnChooseImg.setOnClickListener {
+        // Thay vì nút Button, giờ bấm thẳng vào khung ảnh (CardView)
+        cardCover?.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
 
-        btnSave.setOnClickListener {
-            val name = etName.text.toString().trim()
+        btnSave?.setOnClickListener {
+            val name = etName?.text.toString().trim()
             if (name.isEmpty()) {
-                etName.error = "Vui lòng nhập tên playlist"
+                etName?.error = "Vui lòng nhập tên playlist"
                 return@setOnClickListener
             }
 
-            // SỬA LỖI: Truyền thêm currentUserId vào để lưu playlist cho đúng User
             if (currentUserId != -1) {
+                // Type luôn là 0 (User playlist) vì người dùng không được phép tạo Banner (Type 1)
                 val successId = dbHelper.insertPlaylist(name, currentUserId, selectedCoverUri, 0)
 
                 if (successId != -1L) {
@@ -145,14 +163,13 @@ class PlaylistFragment : Fragment() {
             }
         }
 
-        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnCancel?.setOnClickListener { dialog.dismiss() }
         dialog.show()
     }
 
     private fun loadData() {
         if (currentUserId == -1) return
 
-        // SỬA LỖI: Gọi hàm getAllPlaylists có tham số userId để lọc
         val all = dbHelper.getAllPlaylists(currentUserId)
 
         val userList = all.filter { it.type == 0 }

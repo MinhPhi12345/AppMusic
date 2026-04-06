@@ -1,6 +1,7 @@
 package com.example.project.ui
 
 import android.app.AlertDialog
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -21,7 +22,6 @@ import com.example.project.R
 import com.example.project.adapter.SongAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.dialog.ManagePlaylistSongsDialog
-import com.example.project.model.Playlist
 import com.example.project.model.Song
 import com.google.android.material.bottomsheet.BottomSheetDialog
 
@@ -33,7 +33,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
     private lateinit var btnAction: ImageButton
     private lateinit var imgCover: ImageView
     private lateinit var imgBackground: ImageView
-
     private lateinit var txtTitle: TextView
     private lateinit var txtSubtitle: TextView
     private lateinit var rcvSongs: RecyclerView
@@ -44,6 +43,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
     private var playlistId: Long = -1L
     private var isUserPlaylist: Boolean = true
     private var isFavorite: Boolean = false
+    private var isAlbum: Boolean = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -74,14 +74,16 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
             showNumber = true,
             isPlaylistView = true,
             onSongClick = { song ->
-                // ĐÃ SỬA: Gửi kèm toàn bộ danh sách bài hát trong Playlist này để có thể Next/Prev
                 val currentSongs = songAdapter.currentList
-                val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
-                mainActivity?.playSong(song, currentSongs)
 
-                Toast.makeText(requireContext(), "Đang phát: ${song.title}", Toast.LENGTH_SHORT).show()
+                // ĐÃ SỬA: Dùng Instance toàn cục thay vì requireActivity()
+                val mainApp = com.example.project.activity.MainActivity.instance
+                if (mainApp != null) {
+                    mainApp.playSong(song, currentSongs)
+                    Toast.makeText(requireContext(), "Đang phát: ${song.title}", Toast.LENGTH_SHORT).show()
+                }
             },
-            onMoreClick = { song, view ->
+            onMoreClick = { song, _ ->
                 showSongOptions(song)
             }
         )
@@ -94,7 +96,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun setupActions() {
         btnBack.setOnClickListener {
-            requireActivity().onBackPressedDispatcher.onBackPressed()
+            parentFragmentManager.popBackStack()
         }
 
         btnPlaylistOption.setOnClickListener { view ->
@@ -104,7 +106,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         btnPlayAll.setOnClickListener {
             val songs = songAdapter.currentList
             if (songs.isNotEmpty()) {
-                // ĐÃ SỬA: Phát bài đầu tiên và gửi kèm cả danh sách Playlist
                 val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
                 mainActivity?.playSong(songs[0], songs)
             }
@@ -113,7 +114,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         updateActionButton()
 
         btnAction.setOnClickListener {
-            if (isUserPlaylist) {
+            if (isUserPlaylist || isAlbum) {
                 openAddSongScreen()
             } else {
                 isFavorite = !isFavorite
@@ -123,13 +124,12 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         }
     }
 
-    // --- HIỂN THỊ MENU CHO PLAYLIST (SỬA/XÓA) ---
     private fun showPlaylistMenu(anchor: View) {
         val popup = PopupMenu(requireContext(), anchor)
         popup.menuInflater.inflate(R.menu.menu_playlist_detail, popup.menu)
 
-        popup.menu.findItem(R.id.opt_edit_name)?.isVisible = isUserPlaylist
-        popup.menu.findItem(R.id.opt_delete_playlist)?.isVisible = isUserPlaylist
+        popup.menu.findItem(R.id.opt_edit_name)?.isVisible = isUserPlaylist && !isAlbum
+        popup.menu.findItem(R.id.opt_delete_playlist)?.isVisible = isUserPlaylist && !isAlbum
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -149,7 +149,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun showEditNameDialog() {
         val builder = AlertDialog.Builder(requireContext())
-        builder.setTitle("Đổi tên Playlist")
+        builder.setTitle("Đổi tên danh sách")
 
         val input = EditText(requireContext())
         input.setText(txtTitle.text.toString())
@@ -161,7 +161,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
             if (newName.isNotEmpty()) {
                 dbHelper.updatePlaylistName(playlistId, newName)
                 txtTitle.text = newName
-                Toast.makeText(requireContext(), "Đã đổi tên!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Đã đổi tên thành công!", Toast.LENGTH_SHORT).show()
             }
         }
         builder.setNegativeButton("Hủy", null)
@@ -170,12 +170,12 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun showConfirmDeleteDialog() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Xóa Playlist")
-            .setMessage("Bạn có chắc chắn muốn xóa playlist này không?")
+            .setTitle("Xóa danh sách")
+            .setMessage("Bạn có chắc chắn muốn xóa danh sách này không?")
             .setPositiveButton("Xóa") { _, _ ->
                 val success = dbHelper.deletePlaylist(playlistId)
                 if (success) {
-                    Toast.makeText(requireContext(), "Đã xóa playlist", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Đã xóa danh sách thành công!", Toast.LENGTH_SHORT).show()
                     requireActivity().onBackPressedDispatcher.onBackPressed()
                 }
             }
@@ -183,7 +183,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
             .show()
     }
 
-    // --- HIỂN THỊ MENU CHO TỪNG BÀI HÁT (XÓA BÀI KHỎI PLAYLIST) ---
     private fun showSongOptions(song: Song) {
         val dialog = BottomSheetDialog(requireContext())
         val view = layoutInflater.inflate(R.layout.layout_song_options_bottom_sheet, null)
@@ -192,6 +191,9 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         val tvSongNameDetail = view.findViewById<TextView>(R.id.tvSongNameDetail)
         val tvArtistDetail = view.findViewById<TextView>(R.id.tvArtistDetail)
         val btnRemove = view.findViewById<LinearLayout>(R.id.btnRemoveFromPlaylist)
+        val tvActionName = view.findViewById<TextView>(R.id.tvActionName)
+
+        tvActionName?.text = if (isAlbum) "Xóa khỏi Album này" else "Xóa khỏi Playlist này"
 
         tvSongNameDetail.text = song.title
         tvArtistDetail.text = song.artist
@@ -199,10 +201,15 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         Glide.with(this).load(song.coverPath).placeholder(R.drawable.ic_music).into(imgSongDetail)
 
         btnRemove.setOnClickListener {
-            dbHelper.removeSongFromPlaylist(playlistId, song.id)
+            if (isAlbum) {
+                dbHelper.updateSong(id = song.id, albumId = -1L)
+            } else {
+                dbHelper.removeSongFromPlaylist(playlistId, song.id)
+            }
+
             loadSongsFromDatabase()
             dialog.dismiss()
-            Toast.makeText(requireContext(), "Đã xóa bài hát khỏi playlist", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Đã xóa bài hát", Toast.LENGTH_SHORT).show()
         }
 
         dialog.setContentView(view)
@@ -213,7 +220,8 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         arguments?.let {
             playlistId = it.getLong("playlist_id", -1L)
             isUserPlaylist = it.getBoolean("is_user_playlist", true)
-            txtTitle.text = it.getString("playlist_name", "Playlist")
+            isAlbum = it.getBoolean("is_album", false)
+            txtTitle.text = it.getString("playlist_name", "Danh sách")
             val coverPath = it.getString("playlist_cover_path")
 
             Glide.with(this)
@@ -231,24 +239,36 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 .error(R.drawable.ic_music)
                 .into(imgBackground)
 
-            if (!isUserPlaylist) {
+            if (!isUserPlaylist && !isAlbum) {
                 isFavorite = dbHelper.isPlaylistFavorite(playlistId)
                 updateFavoriteIcon()
             }
 
-            btnPlaylistOption.visibility = if (isUserPlaylist) View.VISIBLE else View.GONE
+            btnPlaylistOption.visibility = if (isUserPlaylist || isAlbum) View.VISIBLE else View.GONE
         }
     }
 
     private fun loadSongsFromDatabase() {
         if (playlistId == -1L) return
-        val songs = dbHelper.getSongsInPlaylist(playlistId)
+
+        val songs = if (isAlbum) {
+            dbHelper.getSongsByAlbum(playlistId)
+        } else {
+            dbHelper.getSongsInPlaylist(playlistId)
+        }
+
         songAdapter.submitList(songs)
-        txtSubtitle.text = "${songs.size} bài hát"
+
+        // ĐÃ SỬA: Hiển thị đúng text khi chưa có bài hát
+        if (songs.isEmpty()) {
+            txtSubtitle.text = "Chưa có bài hát nào"
+        } else {
+            txtSubtitle.text = "${songs.size} bài hát"
+        }
     }
 
     private fun updateActionButton() {
-        if (isUserPlaylist) {
+        if (isUserPlaylist || isAlbum) {
             btnAction.setImageResource(R.drawable.ic_add)
         } else {
             updateFavoriteIcon()
@@ -271,7 +291,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun openAddSongScreen() {
         val playlistName = txtTitle.text.toString()
-        val manageDialog = ManagePlaylistSongsDialog(playlistId, playlistName) {
+        val manageDialog = ManagePlaylistSongsDialog(playlistId, playlistName, isAlbum) {
             loadSongsFromDatabase()
         }
         manageDialog.show(childFragmentManager, "ManageSongs")

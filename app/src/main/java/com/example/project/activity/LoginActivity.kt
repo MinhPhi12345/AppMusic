@@ -10,31 +10,31 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.project.R
 import com.example.project.auth.RegisterChooseActivity
-import com.example.project.database.UserDatabaseHelper // Thêm Import này
+import com.example.project.database.UserDatabaseHelper
+import com.example.project.utils.SessionManager
 import com.google.android.material.button.MaterialButton
 
 class LoginActivity : AppCompatActivity() {
-    // Khai báo UserDatabaseHelper để xử lý đăng nhập
     private lateinit var userDbHelper: UserDatabaseHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
-        // Khởi tạo Helper cho User
         userDbHelper = UserDatabaseHelper(this)
 
         val edtUser: EditText = findViewById(R.id.edtUserLogin)
         val edtPassword: EditText = findViewById(R.id.edtPasswordLogin)
         val btnLogin: MaterialButton = findViewById(R.id.btnSubmitLogin)
+        val tvGoToRegister: TextView = findViewById(R.id.tvGoToRegister)
 
         // Mở trang đăng ký
-        val tvGoToRegister: TextView = findViewById(R.id.tvGoToRegister)
         tvGoToRegister.setOnClickListener {
             val intent = Intent(this, RegisterChooseActivity::class.java)
             startActivity(intent)
         }
 
+        // Sự kiện Đăng nhập
         btnLogin.setOnClickListener {
             val userInput = edtUser.text.toString().trim()
             val pass = edtPassword.text.toString().trim()
@@ -46,8 +46,7 @@ class LoginActivity : AppCompatActivity() {
 
             val isEmail = Patterns.EMAIL_ADDRESS.matcher(userInput).matches()
 
-            // 1. Kiểm tra đăng nhập và lấy ID người dùng từ UserDatabaseHelper
-            // Hàm checkUser và checkUserByEmail giờ trả về Int (ID) thay vì Boolean
+            // 1. Kiểm tra đăng nhập và lấy ID người dùng
             val loggedInUserId = if (isEmail) {
                 userDbHelper.checkUserByEmail(userInput, pass)
             } else {
@@ -57,35 +56,37 @@ class LoginActivity : AppCompatActivity() {
             // Nếu ID khác -1 nghĩa là đăng nhập thành công
             if (loggedInUserId != -1) {
 
-                // 2. Lấy thông tin Role và Name từ User vừa đăng nhập
-                val currentUser = userDbHelper.getCurrentUser()
+                // 2. Lấy thông tin User bằng ID
+                val currentUser = userDbHelper.getUserById(loggedInUserId)
 
-                // 3. Lưu thông tin vào SharedPreferences
-                val sharedPref = getSharedPreferences("UserSession", Context.MODE_PRIVATE)
-                val editor = sharedPref.edit()
-
-                editor.putBoolean("isLoggedIn", true)
-
-                // QUAN TRỌNG: Lưu user_id để các Fragment (Playlist, Favorite) có thể lọc nhạc
-                editor.putInt("user_id", loggedInUserId)
-
-                // Lưu Role và Tên để hiển thị và phân quyền
-                editor.putString("userRole", currentUser?.role ?: "user")
-                editor.putString("name", currentUser?.name ?: userInput)
-
-                editor.apply()
+                val sessionManager = SessionManager(this)
+                sessionManager.createLoginSession(
+                    userId = loggedInUserId,
+                    role = currentUser?.role ?: "user",
+                    username = currentUser?.name ?: userInput
+                )
 
                 Toast.makeText(this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
 
-                // 4. LOGIC PHÂN QUYỀN CHUYỂN TRANG
-                if (currentUser?.role == "admin") {
-                    val intent = Intent(this, AdminActivity::class.java)
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    startActivity(intent)
-                } else {
-                    val intent = Intent(this, MainActivity::class.java)
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    startActivity(intent)
+                // 4. Phân quyền chuyển trang
+                when (currentUser?.role) {
+                    "admin" -> {
+                        val intent = Intent(this, AdminActivity::class.java)
+                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        startActivity(intent)
+                    }
+                    "artist" -> {
+                        // Tạm thời cho vào Main, sau này bạn có trang riêng thì đổi MainActivity thành trang của Nghệ sĩ
+                        val intent = Intent(this, MainActivity::class.java)
+                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        startActivity(intent)
+                    }
+                    else -> {
+                        // Role 'user' bình thường
+                        val intent = Intent(this, MainActivity::class.java)
+                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        startActivity(intent)
+                    }
                 }
                 finish()
 

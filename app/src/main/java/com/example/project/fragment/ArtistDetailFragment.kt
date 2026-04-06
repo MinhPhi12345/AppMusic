@@ -1,5 +1,6 @@
 package com.example.project.fragment
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
@@ -46,31 +47,36 @@ class ArtistDetailFragment : Fragment(R.layout.fragment_artist_detail) {
             parentFragmentManager.popBackStack()
         }
 
-        // 4. Lấy bài hát từ DB trước để chuẩn bị danh sách phát
+        // 4. Lấy bài hát từ DB
         val listSongs = dbHelper.getSongsByArtist(artistName)
 
-        // 5. Thiết lập RecyclerView hiển thị danh sách bài hát
+        // 5. CẬP NHẬT: Thiết lập SongAdapter khớp với constructor mới
         songAdapter = SongAdapter(
-            isPlaylistView = true, // Thêm cái này nếu bạn muốn giao diện danh sách dọc gọn gàng
+            playingSongId = MainActivity.currentPlayingSong?.id ?: -1L,
+            primaryColor = Color.parseColor("#7C4DFF"), // Màu chủ đạo của app
             onSongClick = { song ->
-                // ĐÃ SỬA: Truyền thêm 'listSongs' (danh sách bài của nghệ sĩ này) vào playSong
+                // Phát nhạc và truyền theo danh sách bài hát của nghệ sĩ này
                 (activity as? MainActivity)?.playSong(song, listSongs)
-            }
+            },
+            onMoreClick = { song, view ->
+                // Xử lý khi nhấn nút 3 chấm (nếu layout item_song_playlist có btnMore)
+            },
+            onEditClick = null,   // Fragment này để xem, không cần sửa
+            onDeleteClick = null, // Fragment này để xem, không cần xóa
+            showNumber = false,
+            isPlaylistView = true,
+            isRecentView = false,
+            isManageView = false  // Tắt chế độ quản lý vì đây là giao diện người dùng
         )
 
         rcvSongs.layoutManager = LinearLayoutManager(requireContext())
         rcvSongs.adapter = songAdapter
 
         // Đổ dữ liệu vào adapter
-        songAdapter.submitList(ArrayList(listSongs))
-
-        // Cập nhật trạng thái màu sắc nếu bài hát đang phát
-        MainActivity.currentPlayingSong?.let {
-            songAdapter.setPlayingSongId(it.id)
-        }
+        songAdapter.submitList(listSongs)
     }
 
-    // Hàm cập nhật màu sắc bài hát khi đang phát (giống HomeFragment)
+    // Hàm cập nhật màu sắc bài hát khi đang phát (gọi từ MainActivity)
     fun updatePlayingSong(songId: Long) {
         if (::songAdapter.isInitialized) {
             songAdapter.setPlayingSongId(songId)

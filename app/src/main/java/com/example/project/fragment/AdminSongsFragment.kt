@@ -1,18 +1,19 @@
 package com.example.project.fragment
 
 import android.app.AlertDialog
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -20,10 +21,10 @@ import com.example.project.R
 import com.example.project.adapter.AdminSongAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.model.Song
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
-import android.net.Uri
-import com.example.project.shared.formatDuration
-import androidx.activity.result.contract.ActivityResultContracts
 import java.io.File
 
 class AdminSongsFragment : Fragment() {
@@ -40,6 +41,8 @@ class AdminSongsFragment : Fragment() {
     private var selectedAudioUri: Uri? = null
 
     private var currentAudioTextView: TextView? = null
+    private var currentImageView: ImageView? = null
+
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -48,6 +51,7 @@ class AdminSongsFragment : Fragment() {
             currentImageView?.setImageURI(it)
         }
     }
+
     private var selectedDuration: String = ""
 
     private val pickAudioLauncher = registerForActivityResult(
@@ -73,13 +77,13 @@ class AdminSongsFragment : Fragment() {
             selectedDuration = String.format("%02d:%02d", minutes, seconds)
 
             Toast.makeText(requireContext(), "Đã chọn file: $selectedDuration", Toast.LENGTH_SHORT).show()
-            val name = it.lastPathSegment ?: "audio"
+
+            // ĐÃ SỬA: Dùng getFileName để lấy tên file thật thay vì mã msf thô kệch
+            val name = getFileName(it)
 
             currentAudioTextView?.text = "$name • $selectedDuration"
         }
     }
-
-    private var currentImageView: ImageView? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -95,11 +99,7 @@ class AdminSongsFragment : Fragment() {
         db = SongDatabaseHelper(requireContext())
 
         adapter = AdminSongAdapter(
-
-            onEditClick = { song ->
-                showSongDialog(song)
-            },
-
+            onEditClick = { song -> showSongDialog(song) },
             onDeleteClick = { song ->
                 db.deleteSong(song.id)
                 loadSongs()
@@ -114,58 +114,52 @@ class AdminSongsFragment : Fragment() {
         return view
     }
 
-    /**
-     * Mở dialog thêm bài hát
-     */
     fun openAddSongDialog() {
         showSongDialog()
     }
 
-    /**
-     * Dialog cập nhật bài hát
-     */
     fun showSongDialog(song: Song? = null) {
         val view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_song, null)
 
         val tvTitle = view.findViewById<TextView>(R.id.tvTitle)
-        val tvSubtitle = view.findViewById<TextView>(R.id.tvSubtitle)
         val etTitle = view.findViewById<TextInputEditText>(R.id.etTitle)
         val etArtist = view.findViewById<TextInputEditText>(R.id.etArtist)
         val etAlbum = view.findViewById<TextInputEditText>(R.id.etAlbum)
         val etLyrics = view.findViewById<TextInputEditText>(R.id.etLyrics)
-        val tvAudioName = view.findViewById<TextView>(R.id.tvAudioName)
-        val imgPreview = view.findViewById<ImageView>(R.id.imgCoverPreview)
         val spinnerGenre = view.findViewById<AutoCompleteTextView>(R.id.spinnerGenre)
 
-        val btnChooseImage = view.findViewById<Button>(R.id.btnChooseImage)
-        val btnChooseAudio = view.findViewById<Button>(R.id.btnChooseAudio)
-        val btnClose = view.findViewById<ImageButton>(R.id.btnClose)
-        val btnCancel = view.findViewById<Button>(R.id.btnCancel)
-        val btnSave = view.findViewById<Button>(R.id.btnSave)
+        val cardSongCover = view.findViewById<MaterialCardView>(R.id.cardSongCover)
+        val imgPreview = view.findViewById<ImageView>(R.id.imgCoverPreview)
 
-        // Setup Dropdown Thể loại
+        val cardChooseAudio = view.findViewById<MaterialCardView>(R.id.btnChooseAudio)
+        val tvAudioName = view.findViewById<TextView>(R.id.tvAudioName)
+
+        val switchPublic = view.findViewById<MaterialSwitch>(R.id.switchPublic)
+
+        val btnClose = view.findViewById<ImageButton>(R.id.btnClose)
+        val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancel)
+        val btnSave = view.findViewById<MaterialButton>(R.id.btnSave)
+
         val genres = listOf(
-            "Nhạc Trẻ", "Bolero", "Pop", "Rock", 
-            "EDM", "Hip Hop", "R&B", "Jazz", 
+            "Nhạc Trẻ", "Bolero", "Pop", "Rock",
+            "EDM", "Hip Hop", "R&B", "Jazz",
             "Indie", "Acoustic", "Nhạc Phim", "Lofi"
         )
-        val genreAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, genres)
-        spinnerGenre.setAdapter(genreAdapter)
+        spinnerGenre.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, genres))
 
         currentImageView = imgPreview
         currentAudioTextView = tvAudioName
 
         val dialog = AlertDialog.Builder(requireContext()).setView(view).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val isEdit = song != null
-
-        // Reset khi mở dialog
         selectedImageUri = null
         selectedAudioUri = null
+        selectedDuration = ""
 
         if (isEdit) {
             tvTitle.text = "Chỉnh sửa bài hát"
-            tvSubtitle.text = "Cập nhật thông tin bài hát"
             btnSave.text = "Cập nhật"
 
             etTitle.setText(song!!.title)
@@ -173,20 +167,21 @@ class AdminSongsFragment : Fragment() {
             etAlbum.setText(song.album ?: "")
             etLyrics.setText(song.lyrics ?: "")
 
-            // Lấy thể loại hiện tại của bài hát (lấy cái đầu tiên nếu có nhiều)
+            switchPublic.isChecked = (song.isPublic == 1)
+
             val currentGenres = db.getGenresForSong(song.id)
             if (currentGenres.isNotEmpty()) {
                 spinnerGenre.setText(currentGenres[0], false)
             }
 
-            // HIỂN THỊ FILE NHẠC + THỜI LƯỢNG HIỆN TẠI
             if (!song.duration.isNullOrEmpty()) {
-                tvAudioName.text = "File hiện tại • ${song.duration}"
+                // Hiển thị tên file cho gọn gàng thay vì đường dẫn dài
+                val oldAudioName = song.audioPath?.substringAfterLast("/") ?: "File hiện tại"
+                tvAudioName.text = "$oldAudioName • ${song.duration}"
             } else {
                 tvAudioName.text = "Chưa có file nhạc"
             }
 
-            // Load ảnh bìa cũ
             if (!song.coverPath.isNullOrEmpty()) {
                 val file = File(song.coverPath)
                 if (file.exists()) {
@@ -195,19 +190,13 @@ class AdminSongsFragment : Fragment() {
             }
         } else {
             tvTitle.text = "Thêm bài hát mới"
-            tvSubtitle.text = "Điền thông tin bài hát"
             btnSave.text = "Thêm bài hát"
             tvAudioName.text = "Chưa chọn file nhạc"
+            switchPublic.isChecked = true
         }
 
-        // Chọn ảnh
-        btnChooseImage.setOnClickListener { pickImageLauncher.launch("image/*") }
-        imgPreview.setOnClickListener { pickImageLauncher.launch("image/*") }
-
-        // Chọn audio mới → cập nhật thời lượng
-        btnChooseAudio.setOnClickListener {
-            pickAudioLauncher.launch("audio/*")
-        }
+        cardSongCover.setOnClickListener { pickImageLauncher.launch("image/*") }
+        cardChooseAudio.setOnClickListener { pickAudioLauncher.launch("audio/*") }
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnCancel.setOnClickListener { dialog.dismiss() }
@@ -229,6 +218,8 @@ class AdminSongsFragment : Fragment() {
                 return@setOnClickListener
             }
 
+            val isPublicValue = if (switchPublic.isChecked) 1 else 0
+
             if (isEdit) {
                 val success = db.updateSong(
                     id = song!!.id,
@@ -238,12 +229,11 @@ class AdminSongsFragment : Fragment() {
                     durationMs = selectedDuration.ifEmpty { song.duration },
                     lyrics = lyrics.ifEmpty { null },
                     coverUri = selectedImageUri,
-                    audioUri = selectedAudioUri
+                    audioUri = selectedAudioUri,
+                    isPublic = isPublicValue
                 )
                 if (success) {
-                    // Cập nhật thể loại
                     if (selectedGenre.isNotEmpty()) {
-                        // Xóa các thể loại cũ (nếu muốn 1 bài 1 thể loại tại màn hình này)
                         val oldGenres = db.getGenresForSong(song.id)
                         for (old in oldGenres) db.removeGenreFromSong(song.id, old)
                         db.addGenreToSong(song.id, selectedGenre)
@@ -258,7 +248,8 @@ class AdminSongsFragment : Fragment() {
                     durationMs = selectedDuration,
                     lyrics = lyrics.ifEmpty { null },
                     coverUri = selectedImageUri,
-                    audioUri = selectedAudioUri
+                    audioUri = selectedAudioUri,
+                    isPublic = isPublicValue
                 )
                 if (newSongId != -1L && selectedGenre.isNotEmpty()) {
                     db.addGenreToSong(newSongId, selectedGenre)
@@ -272,40 +263,44 @@ class AdminSongsFragment : Fragment() {
 
         dialog.show()
     }
-    /**
-     * Load danh sách bài hát
-     */
-    private fun loadSongs() {
 
+    private fun loadSongs() {
         allSongs = db.getAllSongs()
 
         adapter.submitList(allSongs)
 
         if (allSongs.isEmpty()) {
-
             layoutEmptySongs.visibility = View.VISIBLE
             recyclerSongs.visibility = View.GONE
-
         } else {
-
             layoutEmptySongs.visibility = View.GONE
             recyclerSongs.visibility = View.VISIBLE
-
         }
     }
 
-    /**
-     * Search bài hát
-     */
     fun filterSongs(query: String) {
-
         val filtered = allSongs.filter {
-
-            it.title.contains(query, true) ||
-                    it.artist.contains(query, true)
-
+            it.title.contains(query, true) || it.artist.contains(query, true)
         }
-
         adapter.submitList(filtered)
+    }
+
+    // THÊM: Hàm dịch ngược mã content URI thành tên file thực tế (VD: my_song.mp3)
+    private fun getFileName(uri: Uri): String {
+        var result: String? = null
+        if (uri.scheme == "content") {
+            requireContext().contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (index != -1) result = cursor.getString(index)
+                }
+            }
+        }
+        if (result == null) {
+            result = uri.path
+            val cut = result?.lastIndexOf('/') ?: -1
+            if (cut != -1) result = result?.substring(cut + 1)
+        }
+        return result ?: "audio_file_${System.currentTimeMillis()}.mp3"
     }
 }
