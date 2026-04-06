@@ -1,5 +1,6 @@
 package com.example.project.fragment
 
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -25,12 +26,14 @@ class PlaylistFragment : Fragment() {
     private var selectedCoverUri: Uri? = null
     private var dialogPreviewImg: ImageView? = null
 
+    // Biến lưu trữ ID người dùng hiện tại
+    private var currentUserId: Int = -1
+
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
             selectedCoverUri = it
-            // Hiển thị ảnh lên ImageView của Dialog
             dialogPreviewImg?.setImageURI(it)
             Toast.makeText(requireContext(), "Đã chọn ảnh thành công", Toast.LENGTH_SHORT).show()
         }
@@ -50,15 +53,18 @@ class PlaylistFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         dbHelper = SongDatabaseHelper(requireContext())
 
-        initAdapters() // Khởi tạo adapter trước
-        setupRecyclerViews() // Gắn adapter vào view
-        loadData() // Sau đó mới load dữ liệu
+        // Lấy User ID từ SharedPreferences (đã lưu ở LoginActivity)
+        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+        currentUserId = sharedPref.getInt("user_id", -1)
+
+        initAdapters()
+        setupRecyclerViews()
+        loadData()
     }
 
     private fun initAdapters() {
-        // Khởi tạo Adapter cho User Playlist
         userPlaylistAdapter = PlaylistAdapter(
-            playlists = mutableListOf(), // Ban đầu để trống
+            playlists = mutableListOf(),
             onCreateClick = { showCreatePlaylistDialog() },
             onPlaylistClick = { playlist ->
                 (requireActivity() as? MainActivity)?.openPlaylistDetail(
@@ -67,7 +73,6 @@ class PlaylistFragment : Fragment() {
             }
         )
 
-        // Khởi tạo Adapter cho Gợi ý
         suggestedPlaylistAdapter = SuggestedPlaylistAdapter(
             playlists = mutableListOf(),
             onClick = { playlist ->
@@ -97,7 +102,6 @@ class PlaylistFragment : Fragment() {
 
     private fun showCreatePlaylistDialog() {
         val dialog = android.app.Dialog(requireContext())
-        // Đảm bảo file layout này tồn tại trong thư mục layout
         dialog.setContentView(R.layout.dialog_playlist)
 
         dialog.window?.apply {
@@ -114,8 +118,6 @@ class PlaylistFragment : Fragment() {
         dialogPreviewImg = imgCover
         selectedCoverUri = null
 
-        selectedCoverUri?.let { imgCover.setImageURI(it) }
-
         btnChooseImg.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
@@ -127,15 +129,19 @@ class PlaylistFragment : Fragment() {
                 return@setOnClickListener
             }
 
-            // DÙNG HÀM insertPlaylist (đã có trong Database của bạn, nhận Uri? và type)
-            val successId = dbHelper.insertPlaylist(name, selectedCoverUri, 0)
+            // SỬA LỖI: Truyền thêm currentUserId vào để lưu playlist cho đúng User
+            if (currentUserId != -1) {
+                val successId = dbHelper.insertPlaylist(name, currentUserId, selectedCoverUri, 0)
 
-            if (successId != -1L) {
-                refreshPlaylists()
-                dialog.dismiss()
-                Toast.makeText(requireContext(), "Đã tạo playlist $name", Toast.LENGTH_SHORT).show()
+                if (successId != -1L) {
+                    refreshPlaylists()
+                    dialog.dismiss()
+                    Toast.makeText(requireContext(), "Đã tạo playlist $name", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(requireContext(), "Lỗi khi tạo playlist", Toast.LENGTH_SHORT).show()
+                }
             } else {
-                Toast.makeText(requireContext(), "Lỗi khi tạo playlist", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), "Lỗi: Không tìm thấy User ID!", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -143,55 +149,21 @@ class PlaylistFragment : Fragment() {
         dialog.show()
     }
 
-    private fun setupUserPlaylists() {
-        val userPlaylists = dbHelper.getAllPlaylists().filter { it.type == 0 }
-
-        val adapter = PlaylistAdapter(
-            playlists = userPlaylists,
-            onCreateClick = { showCreatePlaylistDialog() },
-            onPlaylistClick = { playlist ->
-                (requireActivity() as? MainActivity)?.openPlaylistDetail(
-                    playlist.id,
-                    playlist.name,
-                    true, // isUserPlaylist
-                    playlist.coverPath
-                )
-            }
-        )
-
-        binding.recyclerUserPlaylists.adapter = adapter
-    }
-
-    private fun setupSuggestedPlaylists() {
-        val suggestedPlaylists = dbHelper.getAllPlaylists().filter { it.type == 1 }
-
-        val adapter = SuggestedPlaylistAdapter(
-            playlists = suggestedPlaylists,
-            onClick = { playlist ->
-                (requireActivity() as? MainActivity)?.openPlaylistDetail(
-                    playlist.id, playlist.name, false, playlist.coverPath
-                )
-            }
-        )
-
-        binding.recyclerSuggested.apply {
-            layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-            this.adapter = adapter
-        }
-    }
-
     private fun loadData() {
-        val all = dbHelper.getAllPlaylists()
+        if (currentUserId == -1) return
+
+        // SỬA LỖI: Gọi hàm getAllPlaylists có tham số userId để lọc
+        val all = dbHelper.getAllPlaylists(currentUserId)
+
         val userList = all.filter { it.type == 0 }
         val suggestedList = all.filter { it.type == 1 }
 
         userPlaylistAdapter.updateData(userList)
         suggestedPlaylistAdapter.updateData(suggestedList)
 
-        android.util.Log.d("DEBUG_DATA", "User playlists count: ${userList.size}")
+        android.util.Log.d("DEBUG_DATA", "User ID: $currentUserId, Playlists count: ${userList.size}")
     }
 
-    // Trong refreshPlaylists chỉ cần gọi lại loadData
     private fun refreshPlaylists() {
         loadData()
     }

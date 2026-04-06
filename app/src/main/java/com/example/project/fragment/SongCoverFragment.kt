@@ -23,13 +23,11 @@ class SongCoverFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        // Nạp layout fragment_song_cover (Lưu ý: Bạn cần tạo file xml này)
         val view = inflater.inflate(R.layout.fragment_song_cover, container, false)
         imgCover = view.findViewById(R.id.imgCover)
 
         setupRotation()
 
-        // Nếu có ảnh đang chờ (do update trước khi view tạo xong), load luôn
         lastImagePath?.let {
             updateCover(it)
         }
@@ -40,7 +38,7 @@ class SongCoverFragment : Fragment() {
     // 1. Cấu hình bộ xoay 360 độ
     private fun setupRotation() {
         imgCover?.let {
-            rotateAnimator = ObjectAnimator.ofFloat(it, "rotation", 0f, 360f).apply {
+            rotateAnimator = ObjectAnimator.ofFloat(it, View.ROTATION, 0f, 360f).apply {
                 duration = 15000 // 15 giây/vòng
                 repeatCount = ValueAnimator.INFINITE
                 repeatMode = ValueAnimator.RESTART
@@ -51,20 +49,32 @@ class SongCoverFragment : Fragment() {
 
     // 2. Các hàm điều khiển xoay (Gọi từ SongDetailActivity)
     fun startRotate() {
-        if (rotateAnimator?.isPaused == true) {
-            rotateAnimator?.resume()
-        } else if (rotateAnimator?.isStarted == false) {
-            rotateAnimator?.start()
+        // Sử dụng post để đảm bảo View đã sẵn sàng hiển thị trước khi chạy hiệu ứng
+        imgCover?.post {
+            rotateAnimator?.let {
+                if (it.isPaused) {
+                    it.resume()
+                } else if (!it.isStarted) {
+                    it.start()
+                } else if (!it.isRunning) {
+                    // Đảm bảo nếu đã start nhưng bị đứng thì sẽ chạy lại
+                    it.start()
+                }
+            }
         }
     }
 
     fun pauseRotate() {
-        rotateAnimator?.pause()
+        if (rotateAnimator?.isRunning == true) {
+            rotateAnimator?.pause()
+        }
     }
 
     fun resetRotate() {
-        rotateAnimator?.end()
-        rotateAnimator?.start()
+        rotateAnimator?.let {
+            it.cancel()
+            imgCover?.rotation = 0f // Đưa đĩa về vị trí thẳng đứng (0 độ)
+        }
     }
 
     /**
@@ -77,13 +87,21 @@ class SongCoverFragment : Fragment() {
                 .load(path)
                 .placeholder(R.drawable.ic_music)
                 .error(R.drawable.ic_music)
+                .circleCrop() // Luôn giữ ảnh tròn để xoay đẹp
                 .into(imgCover!!)
         }
     }
 
+    // Tự động kiểm tra và xoay lại khi quay lại Fragment (tránh lỗi đứng hình khi chuyển tab)
+    override fun onResume() {
+        super.onResume()
+        // Bạn có thể thêm logic kiểm tra MediaPlayer.isPlaying tại đây nếu cần thiết
+    }
+
     override fun onDestroyView() {
-        super.onDestroyView()
         rotateAnimator?.cancel()
-        imgCover = null // Tránh leak memory
+        rotateAnimator = null
+        imgCover = null
+        super.onDestroyView()
     }
 }

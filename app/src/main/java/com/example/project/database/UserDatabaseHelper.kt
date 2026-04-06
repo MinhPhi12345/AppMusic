@@ -6,12 +6,10 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.example.project.model.User
 
-// Lưu ý: Mình tăng version lên 5 để ép Database cập nhật lại từ đầu
 class UserDatabaseHelper(context: Context) :
     SQLiteOpenHelper(context, "UserDB", null, 7) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        // 1. Tạo bảng users
         db.execSQL(
             "CREATE TABLE users (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -24,17 +22,13 @@ class UserDatabaseHelper(context: Context) :
                     "createdAt TEXT)"
         )
 
-        // 2. CÁCH CHỮA CHÁY: Tự động chèn tài khoản Admin ngay khi tạo bảng
-        // Tài khoản: admin@gmail.com | Mật khẩu: 123456
+        // Tài khoản Admin mặc định
         db.execSQL(
             "INSERT INTO users (username, email, password, role) VALUES ('Admin','admin@gmail.com','123456','admin')"
         )
-
-        android.util.Log.d("USER_DB", "Đã tạo bảng users và tài khoản Admin mặc định")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Xóa bảng cũ và tạo lại nếu nâng cấp version
         db.execSQL("DROP TABLE IF EXISTS users")
         onCreate(db)
     }
@@ -43,10 +37,10 @@ class UserDatabaseHelper(context: Context) :
     fun insertUser(username: String, phone: String, password: String): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
-            put("username", username)
-            put("phone", phone)
-            put("password", password)
-            put("role", "user") // Mặc định là user thường
+            put("username", username.trim())
+            put("phone", phone.trim())
+            put("password", password.trim())
+            put("role", "user")
             put("createdAt", System.currentTimeMillis().toString())
         }
         return db.insert("users", null, values)
@@ -55,48 +49,63 @@ class UserDatabaseHelper(context: Context) :
     fun insertUserByEmail(username: String, email: String, password: String): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
-            put("username", username)
-            put("email", email)
-            put("password", password)
+            put("username", username.trim())
+            put("email", email.trim())
+            put("password", password.trim())
             put("role", "user")
             put("createdAt", System.currentTimeMillis().toString())
         }
         return db.insert("users", null, values)
     }
 
-    // --- CÁC HÀM ĐĂNG NHẬP (QUAN TRỌNG: Cập nhật isLoggedIn) ---
-    fun checkUserByEmail(email: String, password: String): Boolean {
+    // --- CÁC HÀM ĐĂNG NHẬP (Trả về ID người dùng) ---
+    fun checkUserByEmail(email: String, password: String): Int {
         val db = writableDatabase
+        // Sử dụng TRIM để loại bỏ dấu cách thừa, tránh lỗi sai mật khẩu vô lý
         val cursor = db.rawQuery(
-            "SELECT id FROM users WHERE email=? AND password=?",
-            arrayOf(email, password)
+            "SELECT id FROM users WHERE (email=? OR username=?) AND password=?",
+            arrayOf(email.trim(), email.trim(), password.trim())
         )
-        val exists = cursor.moveToFirst()
-        if (exists) {
-            val userId = cursor.getInt(0)
-            db.execSQL("UPDATE users SET isLoggedIn = 0") // Logout tất cả
-            db.execSQL("UPDATE users SET isLoggedIn = 1 WHERE id = ?", arrayOf(userId)) // Login user này
+
+        var userId = -1
+        if (cursor.moveToFirst()) {
+            userId = cursor.getInt(0)
+            // Cập nhật trạng thái Login
+            db.execSQL("UPDATE users SET isLoggedIn = 0")
+            db.execSQL("UPDATE users SET isLoggedIn = 1 WHERE id = ?", arrayOf(userId))
         }
         cursor.close()
-        return exists
+        return userId
     }
 
-    // Lấy thông tin User hiện tại để LoginActivity biết có phải Admin không
+    fun checkUser(phone: String, password: String): Int {
+        val db = writableDatabase
+        val cursor = db.rawQuery(
+            "SELECT id FROM users WHERE (phone=? OR username=?) AND password=?",
+            arrayOf(phone.trim(), phone.trim(), password.trim())
+        )
+
+        var userId = -1
+        if (cursor.moveToFirst()) {
+            userId = cursor.getInt(0)
+            db.execSQL("UPDATE users SET isLoggedIn = 0")
+            db.execSQL("UPDATE users SET isLoggedIn = 1 WHERE id = ?", arrayOf(userId))
+        }
+        cursor.close()
+        return userId
+    }
+
+    // Lấy thông tin User hiện tại
     fun getCurrentUser(): User? {
         val db = readableDatabase
-        // SỬA Ở ĐÂY: Thêm cột 'username' vào câu lệnh SELECT
         val cursor = db.rawQuery(
             "SELECT id, role, username FROM users WHERE isLoggedIn = 1 LIMIT 1",
             null
         )
         var user: User? = null
         if (cursor.moveToFirst()) {
-            val id = cursor.getInt(0)
-            val role = cursor.getString(1)
-            val name = cursor.getString(2) // SỬA Ở ĐÂY: Lấy giá trị của cột username
-
-            // SỬA Ở ĐÂY: Nhét thêm name vào mô hình User
-            user = User(id, role, name)
+            // Đảm bảo Model User(id, role, name) khớp thứ tự này
+            user = User(cursor.getInt(0), cursor.getString(1), cursor.getString(2))
         }
         cursor.close()
         return user
@@ -105,22 +114,5 @@ class UserDatabaseHelper(context: Context) :
     fun logout() {
         val db = writableDatabase
         db.execSQL("UPDATE users SET isLoggedIn = 0")
-    }
-
-    // Thêm hàm này vào UserDatabaseHelper.kt để Login không bị báo đỏ
-    fun checkUser(phone: String, password: String): Boolean {
-        val db = writableDatabase
-        val cursor = db.rawQuery(
-            "SELECT id FROM users WHERE phone=? AND password=?",
-            arrayOf(phone, password)
-        )
-        val exists = cursor.moveToFirst()
-        if (exists) {
-            val userId = cursor.getInt(0)
-            db.execSQL("UPDATE users SET isLoggedIn = 0")
-            db.execSQL("UPDATE users SET isLoggedIn = 1 WHERE id = ?", arrayOf(userId))
-        }
-        cursor.close()
-        return exists
     }
 }

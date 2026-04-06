@@ -42,7 +42,7 @@ class SongDetailActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
 
-    // --- 1. SỬA LỖI: Cập nhật real-time tại đây ---
+    // --- 1. Cập nhật real-time: Giảm xuống 300ms để mượt mà hơn ---
     private val updateRunnable = object : Runnable {
         override fun run() {
             mediaPlayer?.let {
@@ -52,12 +52,10 @@ class SongDetailActivity : AppCompatActivity() {
                         seekBar.progress = currentPos
                         tvCurrentTime.text = formatTime(currentPos)
 
-                        // CỰC KỲ QUAN TRỌNG: Ra lệnh cho Fragment đổi màu chữ Vàng
+                        // Gửi thời gian sang Fragment để đổi màu chữ Vàng
                         pagerAdapter.lyricsFragment.updateCurrentTime(currentPos.toLong())
                     }
                 } catch (e: Exception) {}
-
-                // Giảm xuống 300ms để lời nhạc nhảy mượt, không bị khựng
                 handler.postDelayed(this, 300)
             }
         }
@@ -71,8 +69,10 @@ class SongDetailActivity : AppCompatActivity() {
         initViews()
         setupViewPager()
 
+        // Đảm bảo Fragment không bị hủy khi vuốt qua lại, giúp đĩa nhạc xoay liên tục
+        viewPagerDetail.offscreenPageLimit = 1
+
         currentSongId = intent.getLongExtra("id", -1)
-        // Lưu ý: Đảm bảo MainActivity.currentSongList không bị null
         currentSongList = MainActivity.currentSongList
         currentIndex = currentSongList.indexOfFirst { it.id == currentSongId }
 
@@ -113,17 +113,22 @@ class SongDetailActivity : AppCompatActivity() {
         if (currentIndex == -1 || currentSongList.isEmpty()) return
         val currentSong = currentSongList[currentIndex]
 
-        // Lấy dữ liệu mới nhất từ DB
         val updatedSong = dbHelper.getSongById(currentSong.id) ?: currentSong
         currentSongId = updatedSong.id
 
         tvTitle.text = updatedSong.title
         tvArtist.text = updatedSong.artist
 
-        // --- 2. SỬA LỖI: Dùng post để đợi Fragment sẵn sàng rồi mới nạp lời ---
+        // Đợi Fragment sẵn sàng rồi mới nạp dữ liệu (Tránh lỗi không hiện lời)
         viewPagerDetail.post {
             pagerAdapter.coverFragment.updateCover(updatedSong.coverPath)
             pagerAdapter.lyricsFragment.updateLyrics(updatedSong.lyrics)
+
+            // Ép đĩa nhạc xoay đúng trạng thái ngay khi nạp thông tin bài hát
+            mediaPlayer?.let {
+                if (it.isPlaying) pagerAdapter.coverFragment.startRotate()
+                else pagerAdapter.coverFragment.pauseRotate()
+            }
         }
 
         isFavorite = dbHelper.isSongFavorite(currentSongId)
@@ -137,8 +142,11 @@ class SongDetailActivity : AppCompatActivity() {
                 tvDuration.text = formatTime(it.duration)
                 updatePlayPauseIcon()
 
-                if (it.isPlaying) pagerAdapter.coverFragment.startRotate()
-                else pagerAdapter.coverFragment.pauseRotate()
+                // Sử dụng post để đảm bảo Fragment đã tạo xong view trước khi gọi xoay
+                viewPagerDetail.post {
+                    if (it.isPlaying) pagerAdapter.coverFragment.startRotate()
+                    else pagerAdapter.coverFragment.pauseRotate()
+                }
 
                 handler.post(updateRunnable)
                 it.setOnCompletionListener { playNextSong() }

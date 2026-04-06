@@ -22,8 +22,13 @@ class SongDatabaseHelper(context: Context) :
     companion object {
         private const val TAG = "SongDatabaseHelper"
         private const val DATABASE_NAME = "music.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 10
 
+        private const val TABLE_RECENTLY_PLAYED = "recently_played"
+        private const val COL_RECENT_ID = "recent_id"
+        private const val COL_RECENT_SONG_ID = "song_id"
+        private const val COL_RECENT_USER_ID = "user_id"
+        private const val COL_RECENT_TIMESTAMP = "timestamp"
         // Songs table
         private const val TABLE_SONGS = "songs"
         private const val COL_ID = "id"
@@ -97,14 +102,15 @@ class SongDatabaseHelper(context: Context) :
 
             // 2. Bảng danh sách phát (playlists)
             val createPlaylists = """
-        CREATE TABLE $TABLE_PLAYLISTS (
-            $COL_PLAYLIST_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-            $COL_PLAYLIST_NAME TEXT NOT NULL,
-            $COL_PLAYLIST_COVER_PATH TEXT,
-            $COL_PLAYLIST_IS_FAVORITE INTEGER DEFAULT 0,
-            $COL_PLAYLIST_TYPE INTEGER DEFAULT 0
-        )
-        """.trimIndent()
+    CREATE TABLE $TABLE_PLAYLISTS (
+        $COL_PLAYLIST_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        $COL_PLAYLIST_NAME TEXT NOT NULL,
+        $COL_PLAYLIST_COVER_PATH TEXT,
+        $COL_PLAYLIST_IS_FAVORITE INTEGER DEFAULT 0,
+        $COL_PLAYLIST_TYPE INTEGER DEFAULT 0,
+        user_id INTEGER -- Thêm cột này để lưu ID từ UserDatabaseHelper
+    )
+""".trimIndent()
             db.execSQL(createPlaylists)
 
             // 3. Bảng trung gian (playlist_songs)
@@ -160,6 +166,15 @@ class SongDatabaseHelper(context: Context) :
                 )
             """.trimIndent()
             db.execSQL(createSongGenres)
+            db.execSQL("""
+    CREATE TABLE $TABLE_RECENTLY_PLAYED (
+        $COL_RECENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        $COL_RECENT_SONG_ID INTEGER,
+        $COL_RECENT_USER_ID INTEGER,
+        $COL_RECENT_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE($COL_RECENT_SONG_ID, $COL_RECENT_USER_ID) ON CONFLICT REPLACE
+    )
+""".trimIndent())
 
             android.util.Log.d(TAG, "Đã tạo tất cả các bảng thành công")
 
@@ -169,37 +184,62 @@ class SongDatabaseHelper(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // --- GIỮ NGUYÊN LOGIC V2 ---
         if (oldVersion < 2) {
             try {
                 val createSearchHistory = """
-                CREATE TABLE IF NOT EXISTS $TABLE_SEARCH_HISTORY (
-                    $COL_HISTORY_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                    $COL_HISTORY_KEYWORD TEXT UNIQUE, 
-                    $COL_HISTORY_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP
-                )
-            """.trimIndent()
+            CREATE TABLE IF NOT EXISTS $TABLE_SEARCH_HISTORY (
+                $COL_HISTORY_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COL_HISTORY_KEYWORD TEXT UNIQUE, 
+                $COL_HISTORY_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        """.trimIndent()
                 db.execSQL(createSearchHistory)
             } catch (e: Exception) {
                 Log.e(TAG, "Lỗi nâng cấp v2", e)
             }
         }
 
+        // --- GIỮ NGUYÊN LOGIC V3 ---
         if (oldVersion < 3) {
             try {
-                // Tạo các bảng thể loại nếu chưa có
                 db.execSQL("CREATE TABLE IF NOT EXISTS $TABLE_GENRES ($COL_GENRE_ID INTEGER PRIMARY KEY AUTOINCREMENT, $COL_GENRE_NAME TEXT UNIQUE NOT NULL)")
                 db.execSQL("""
-                    CREATE TABLE IF NOT EXISTS $TABLE_SONG_GENRES (
-                        $COL_SG_SONG_ID INTEGER,
-                        $COL_SG_GENRE_ID INTEGER,
-                        PRIMARY KEY($COL_SG_SONG_ID, $COL_SG_GENRE_ID),
-                        FOREIGN KEY($COL_SG_SONG_ID) REFERENCES $TABLE_SONGS($COL_ID) ON DELETE CASCADE,
-                        FOREIGN KEY($COL_SG_GENRE_ID) REFERENCES $TABLE_GENRES($COL_GENRE_ID) ON DELETE CASCADE
-                    )
-                """.trimIndent())
+                CREATE TABLE IF NOT EXISTS $TABLE_SONG_GENRES (
+                    $COL_SG_SONG_ID INTEGER,
+                    $COL_SG_GENRE_ID INTEGER,
+                    PRIMARY KEY($COL_SG_SONG_ID, $COL_SG_GENRE_ID),
+                    FOREIGN KEY($COL_SG_SONG_ID) REFERENCES $TABLE_SONGS($COL_ID) ON DELETE CASCADE,
+                    FOREIGN KEY($COL_SG_GENRE_ID) REFERENCES $TABLE_GENRES($COL_GENRE_ID) ON DELETE CASCADE
+                )
+            """.trimIndent())
                 Log.i(TAG, "Đã nâng cấp database lên v3: Thêm bảng thể loại")
             } catch (e: Exception) {
                 Log.e(TAG, "Lỗi nâng cấp v3", e)
+            }
+        }
+
+        // --- THÊM LOGIC NÂNG CẤP V8: THÊM CỘT USER_ID ---
+        if (oldVersion < 10) {
+            try {
+                // 1. Tạo bảng Nghe gần đây (Bắt buộc phải có ở đây)
+                db.execSQL("""
+            CREATE TABLE IF NOT EXISTS $TABLE_RECENTLY_PLAYED (
+                $COL_RECENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COL_RECENT_SONG_ID INTEGER,
+                $COL_RECENT_USER_ID INTEGER,
+                $COL_RECENT_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE($COL_RECENT_SONG_ID, $COL_RECENT_USER_ID) ON CONFLICT REPLACE
+            )
+        """.trimIndent())
+
+                // 2. Thêm cột user_id vào bảng playlists (nếu chưa có)
+                db.execSQL("ALTER TABLE $TABLE_PLAYLISTS ADD COLUMN user_id INTEGER")
+                db.execSQL("UPDATE $TABLE_PLAYLISTS SET user_id = 1 WHERE user_id IS NULL")
+
+                Log.i(TAG, "Nâng cấp v10 thành công: Đã tạo bảng recently_played")
+            } catch (e: Exception) {
+                Log.e(TAG, "Lỗi nâng cấp v10", e)
             }
         }
     }
@@ -709,10 +749,21 @@ class SongDatabaseHelper(context: Context) :
         }
     }
 
-    fun getAllPlaylists(): List<Playlist> {
+    fun getAllPlaylists(userId: Int): List<Playlist> {
         val list = mutableListOf<Playlist>()
+
+        // ĐÃ SỬA: Thêm điều kiện WHERE user_id = ? để lọc theo người dùng
+        val selection = "user_id = ?"
+        val selectionArgs = arrayOf(userId.toString())
+
         readableDatabase.query(
-            TABLE_PLAYLISTS, null, null, null, null, null, "$COL_PLAYLIST_NAME ASC"
+            TABLE_PLAYLISTS,
+            null,
+            selection,
+            selectionArgs,
+            null,
+            null,
+            "$COL_PLAYLIST_NAME ASC"
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_PLAYLIST_ID))
@@ -734,7 +785,6 @@ class SongDatabaseHelper(context: Context) :
         }
         return list
     }
-
     fun toggleFavoritePlaylist(id: Long, isFavorite: Boolean) {
         val values = ContentValues()
         values.put("isFavorite", if (isFavorite) 1 else 0)
@@ -747,14 +797,18 @@ class SongDatabaseHelper(context: Context) :
         )
     }
 
-    fun getFavoritePlaylists(): List<Playlist> {
+    fun getFavoritePlaylists(userId: Int): List<Playlist> {
         val list = mutableListOf<Playlist>()
 
+        // ĐÃ SỬA: Kết hợp điều kiện isFavorite = 1 VÀ user_id = ?
+        val selection = "$COL_PLAYLIST_IS_FAVORITE = 1 AND user_id = ?"
+        val selectionArgs = arrayOf(userId.toString())
+
         readableDatabase.query(
-            "playlists",
+            TABLE_PLAYLISTS,
             null,
-            "$COL_PLAYLIST_IS_FAVORITE = 1",
-            null,
+            selection,
+            selectionArgs,
             null,
             null,
             "$COL_PLAYLIST_NAME ASC"
@@ -763,7 +817,6 @@ class SongDatabaseHelper(context: Context) :
                 val id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_PLAYLIST_ID))
                 val name = cursor.getString(cursor.getColumnIndexOrThrow(COL_PLAYLIST_NAME))
                 val coverPath = cursor.getString(cursor.getColumnIndexOrThrow(COL_PLAYLIST_COVER_PATH))
-                // LẤY THÊM CỘT TYPE
                 val type = cursor.getInt(cursor.getColumnIndexOrThrow(COL_PLAYLIST_TYPE))
 
                 val count = readableDatabase.rawQuery(
@@ -771,15 +824,14 @@ class SongDatabaseHelper(context: Context) :
                     arrayOf(id.toString())
                 ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
 
-                // Thêm biến type vào constructor của Playlist
+                // Ở đây isFavorite mặc định là true vì ta đang lọc list Favorite
                 list.add(Playlist(id, name, coverPath, count, true, type))
             }
         }
 
         return list
     }
-
-    fun insertPlaylist(name: String, coverUri: Uri? = null, type: Int = TYPE_USER): Long {
+    fun insertPlaylist(name: String, userId: Int, coverUri: Uri? = null, type: Int = TYPE_USER): Long {
         var coverPath: String? = null
 
         coverUri?.let { uri ->
@@ -806,7 +858,9 @@ class SongDatabaseHelper(context: Context) :
             put(COL_PLAYLIST_NAME, name)
             put(COL_PLAYLIST_COVER_PATH, coverPath)
             put(COL_PLAYLIST_IS_FAVORITE, 0)
-            put(COL_PLAYLIST_TYPE, type) // Lưu loại playlist ở đây
+            put(COL_PLAYLIST_TYPE, type)
+            // ĐÃ SỬA: Lưu ID người dùng vào cột user_id
+            put("user_id", userId)
         }
         return writableDatabase.insert(TABLE_PLAYLISTS, null, values)
     }
@@ -1064,21 +1118,20 @@ class SongDatabaseHelper(context: Context) :
     /**
      * Lấy danh sách playlist do người dùng tự tạo (Type = 0)
      */
-    fun getUserPlaylists(): List<Playlist> {
-        return getPlaylistsByType(TYPE_USER)
+    fun getUserPlaylists(userId: Int): List<Playlist> {
+        return getPlaylistsByType(TYPE_USER, userId)
     }
 
-    /**
-     * Lấy danh sách playlist gợi ý/hệ thống (Type = 1)
-     */
-    fun getSuggestedPlaylists(): List<Playlist> {
-        return getPlaylistsByType(TYPE_SUGGESTED)
+    fun getSuggestedPlaylists(userId: Int): List<Playlist> {
+        return getPlaylistsByType(TYPE_SUGGESTED, userId)
     }
 
-    private fun getPlaylistsByType(type: Int): List<Playlist> {
+    private fun getPlaylistsByType(type: Int, userId: Int): List<Playlist> {
         val list = mutableListOf<Playlist>()
-        val selection = "$COL_PLAYLIST_TYPE = ?"
-        val selectionArgs = arrayOf(type.toString())
+
+        // ĐÃ SỬA: Lọc theo cả Loại (Type) và ID người dùng (userId)
+        val selection = "$COL_PLAYLIST_TYPE = ? AND user_id = ?"
+        val selectionArgs = arrayOf(type.toString(), userId.toString())
 
         readableDatabase.query(
             TABLE_PLAYLISTS, null, selection, selectionArgs, null, null, "$COL_PLAYLIST_NAME ASC"
@@ -1100,7 +1153,6 @@ class SongDatabaseHelper(context: Context) :
         }
         return list
     }
-
     // Hàm đếm tổng số bài hát
     fun getSongCount(): Int {
         readableDatabase.use { db ->
@@ -1327,6 +1379,34 @@ class SongDatabaseHelper(context: Context) :
             }
         }
         return song
+    }
+    // Lưu bài hát khi người dùng nhấn nghe
+    fun insertRecentlyPlayed(songId: Long, userId: Int) {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COL_RECENT_SONG_ID, songId)
+            put(COL_RECENT_USER_ID, userId)
+        }
+        // Dùng REPLACE để nếu bài đó đã có trong lịch sử thì nó sẽ cập nhật lại thời gian mới nhất
+        db.insertWithOnConflict(TABLE_RECENTLY_PLAYED, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    // Lấy danh sách 10 bài nghe gần nhất
+    fun getRecentlyPlayedSongs(userId: Int): List<Song> {
+        val list = mutableListOf<Song>()
+        val query = """
+        SELECT s.* FROM $TABLE_SONGS s
+        INNER JOIN $TABLE_RECENTLY_PLAYED r ON s.$COL_ID = r.$COL_RECENT_SONG_ID
+        WHERE r.$COL_RECENT_USER_ID = ?
+        ORDER BY r.$COL_RECENT_TIMESTAMP DESC LIMIT 10
+    """.trimIndent()
+
+        readableDatabase.rawQuery(query, arrayOf(userId.toString())).use { cursor ->
+            while (cursor.moveToNext()) {
+                list.add(cursorToSong(cursor))
+            }
+        }
+        return list
     }
 
 }

@@ -1,5 +1,6 @@
 package com.example.project.fragment
 
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -13,7 +14,6 @@ import com.example.project.adapter.SuggestedPlaylistAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.databinding.FragmentFavoriteBinding
 import com.example.project.model.Playlist
-import com.example.project.ui.PlaylistDetailFragment
 
 class FavoriteFragment : Fragment() {
 
@@ -23,6 +23,9 @@ class FavoriteFragment : Fragment() {
     private lateinit var dbHelper: SongDatabaseHelper
     private lateinit var songAdapter: SongAdapter
     private lateinit var playlistAdapter: SuggestedPlaylistAdapter
+
+    // Biến lưu ID người dùng hiện tại để lọc đúng playlist yêu thích của họ
+    private var currentUserId: Int = -1
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -35,16 +38,19 @@ class FavoriteFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         dbHelper = SongDatabaseHelper(requireContext())
 
+        // 1. Lấy User ID từ SharedPreferences (Lưu ý: dùng đúng tên "UserSession" và "user_id" từ LoginActivity)
+        val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
+        currentUserId = sharedPref.getInt("user_id", -1)
+
         setupRecyclerViews()
     }
 
-    // Cập nhật dữ liệu mỗi khi người dùng quay lại tab này
     override fun onResume() {
         super.onResume()
-        // 1. Load lại danh sách bài hát và playlist từ database
+        // Mỗi khi quay lại tab Yêu thích, nạp lại dữ liệu mới nhất
         refreshData()
 
-        // 2. Kiểm tra xem có nhạc đang phát không để đổi màu ngay lập tức
+        // Cập nhật trạng thái bài hát đang phát (để đổi màu chữ/icon nếu cần)
         MainActivity.currentPlayingSong?.let { song ->
             if (::songAdapter.isInitialized) {
                 songAdapter.setPlayingSongId(song.id)
@@ -53,38 +59,39 @@ class FavoriteFragment : Fragment() {
     }
 
     private fun setupRecyclerViews() {
-        // 1. Khởi tạo Song Adapter với logic phát nhạc
+        // Cấu hình Adapter Bài hát yêu thích (Dạng danh sách dọc thu nhỏ)
         songAdapter = SongAdapter(
-            isPlaylistView = true, // <--- THÊM DÒNG NÀY ĐỂ HIỂN THỊ DẠNG DANH SÁCH DỌC NHỎ GỌN NHƯ TRONG PLAYLIST
+            isPlaylistView = true,
             onSongClick = { song ->
-                // Gọi hàm phát nhạc từ MainActivity
-                (requireActivity() as? com.example.project.activity.MainActivity)?.playSong(song)
-
-                // Log để kiểm tra xem nó có nhận lệnh không
-                android.util.Log.d("FAVORITE_CLICK", "Đang phát bài: ${song.title}")
+                (requireActivity() as? MainActivity)?.playSong(song)
             },
-            onMoreClick = { song, view -> /* Menu xóa favorite */ }
+            onMoreClick = { song, view ->
+                // Nơi xử lý menu xóa khỏi danh sách yêu thích
+            }
         )
         binding.recyclerFavoriteSongs.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = songAdapter
         }
 
-        // Khởi tạo Playlist Adapter (Ban đầu cho list rỗng)
+        // Cấu hình Adapter Playlist yêu thích (Dạng lưới 2 cột)
         playlistAdapter = SuggestedPlaylistAdapter(
             playlists = emptyList(),
             onClick = { playlist -> openPlaylistDetail(playlist) }
         )
         binding.recyclerFavoritePlaylists.apply {
-            layoutManager = GridLayoutManager(requireContext(), 2) // Nên để 2 cho dễ nhìn hơn 4
+            layoutManager = GridLayoutManager(requireContext(), 2)
             adapter = playlistAdapter
         }
     }
 
+    /**
+     * Cập nhật trạng thái bài hát đang phát từ MainActivity
+     */
     fun updatePlayingSong(songId: Long) {
         if (::songAdapter.isInitialized) {
             songAdapter.setPlayingSongId(songId)
-            // Dòng này cực kỳ quan trọng: Ép RecyclerView vẽ lại ngay lập tức
+            // Ép RecyclerView vẽ lại để đổi màu bài đang phát
             view?.post {
                 songAdapter.notifyDataSetChanged()
             }
@@ -92,33 +99,36 @@ class FavoriteFragment : Fragment() {
     }
 
     private fun refreshData() {
-        // Load bài hát
+        // Nếu không có User ID (chưa đăng nhập hoặc lỗi Session) thì không nạp playlist
+        if (currentUserId == -1) return
+
+        // 1. Load bài hát yêu thích (Hàm này lấy tất cả bài hát có isFavorite = 1)
         val songs = dbHelper.getFavoriteSongs()
         songAdapter.submitList(songs)
 
-        // Hiển thị/Ẩn text báo trống nếu cần (tùy layout của bạn)
-        // binding.txtNoSongs.visibility = if (songs.isEmpty()) View.VISIBLE else View.GONE
+        // 2. Load playlist yêu thích (Truyền currentUserId để lọc đúng người dùng)
+        val playlists = dbHelper.getFavoritePlaylists(currentUserId)
 
-        // Load playlist
-        val playlists = dbHelper.getFavoritePlaylists()
-
-        // Cập nhật lại list cho adapter thay vì khởi tạo lại adapter mới
+        // Cập nhật dữ liệu cho adapter thay vì khởi tạo lại
         playlistAdapter.updateData(playlists)
-        // Lưu ý: Bạn cần thêm hàm updateData vào SuggestedPlaylistAdapter
+
+        // 3. Hiển thị thông báo nếu danh sách trống (ID khớp với fragment_favorite.xml)
+        binding.txtNoFavoriteSongs.visibility = if (songs.isEmpty()) View.VISIBLE else View.GONE
+        binding.txtNoFavoritePlaylists.visibility = if (playlists.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun openPlaylistDetail(playlist: Playlist) {
-        // 1. Ép kiểu về MainActivity để dùng hàm tập trung
-        val mainActivity = requireActivity() as? com.example.project.activity.MainActivity
+        val mainActivity = requireActivity() as? MainActivity
 
-        // Nếu playlist.type == 0 -> true (Hiện nút Add)
-        // Nếu playlist.type == 1 -> false (Hiện nút Tim)
-        val isUser = (playlist.type == 1)
+        // Phân loại nút chức năng trong Detail:
+        // type 0 (User playlist) -> hiện nút thêm bài hát
+        // type 1 (Suggested) -> hiện nút yêu thích
+        val isUserPlaylist = (playlist.type == 0)
 
         mainActivity?.openPlaylistDetail(
             playlist.id,
             playlist.name,
-            isUser,
+            isUserPlaylist,
             playlist.coverPath
         )
     }
