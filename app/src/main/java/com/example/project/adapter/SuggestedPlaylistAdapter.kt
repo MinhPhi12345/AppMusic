@@ -18,7 +18,7 @@ class SuggestedPlaylistAdapter(
     private val onClick: (Playlist) -> Unit
 ) : RecyclerView.Adapter<SuggestedPlaylistAdapter.ViewHolder>() {
 
-    // Hàm cập nhật dữ liệu khi lọc Admin/User
+    @SuppressLint("NotifyDataSetChanged")
     fun updateData(newList: List<Playlist>) {
         this.playlists = newList
         notifyDataSetChanged()
@@ -28,6 +28,7 @@ class SuggestedPlaylistAdapter(
         val imgCover: ImageView = view.findViewById(R.id.imgPlaylist)
         val txtName: TextView = view.findViewById(R.id.txtPlaylistName)
         val txtCount: TextView = view.findViewById(R.id.txtSubtitle)
+        val itemRoot: View = view // Toàn bộ item
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -38,14 +39,13 @@ class SuggestedPlaylistAdapter(
 
     override fun getItemCount(): Int = playlists.size
 
-    @SuppressLint("ClickableViewAccessibility")
+    @SuppressLint("ClickableViewAccessibility", "SetTextI18n")
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val playlist = playlists[position]
 
         holder.txtName.text = playlist.name
         holder.txtCount.text = "${playlist.songCount} bài hát"
 
-        // Load ảnh
         val file = playlist.coverPath?.let { File(it) }
         Glide.with(holder.itemView.context)
             .load(if (file?.exists() == true) file else R.drawable.ic_music)
@@ -53,21 +53,17 @@ class SuggestedPlaylistAdapter(
             .placeholder(R.drawable.ic_music)
             .into(holder.imgCover)
 
-        // --- XỬ LÝ VUỐT (Chặn ViewPager giành quyền) ---
-        holder.imgCover.setOnTouchListener { v, event ->
+        // Chặn ViewPager giành quyền vuốt khi tương tác với item
+        holder.itemRoot.setOnTouchListener { v, event ->
             when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    v.parent.requestDisallowInterceptTouchEvent(true)
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    v.parent.requestDisallowInterceptTouchEvent(false)
-                }
+                MotionEvent.ACTION_DOWN -> v.parent.requestDisallowInterceptTouchEvent(true)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.parent.requestDisallowInterceptTouchEvent(false)
             }
-            false // Trả về false để click bên dưới vẫn chạy
+            false
         }
 
-        // --- CHỈ CLICK VÀO ẢNH ---
-        holder.imgCover.setOnClickListener {
+        // --- ĐÃ SỬA: Cho phép nhấn vào TOÀN BỘ item thay vì chỉ mỗi ảnh ---
+        holder.itemRoot.setOnClickListener {
             onClick(playlist)
         }
     }

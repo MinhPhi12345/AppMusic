@@ -118,8 +118,11 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 openAddSongScreen()
             } else {
                 isFavorite = !isFavorite
-                updateFavoriteIcon()
                 dbHelper.toggleFavoritePlaylist(playlistId, isFavorite)
+                updateFavoriteIcon()
+                
+                val msg = if (isFavorite) "Đã thêm vào yêu thích" else "Đã xóa khỏi yêu thích"
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
         }
     }

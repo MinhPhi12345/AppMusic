@@ -123,12 +123,24 @@ class UserDatabaseHelper(context: Context) :
         return userId
     }
 
-    fun insertUserByEmail(username: String, email: String, phone: String, password: String): Long {
+    fun checkUserByEmail(email: String, password: String): Int {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT id FROM users WHERE email=? AND password=?",
+            arrayOf(email.trim(), password.trim())
+        )
+        var userId = -1
+        if (cursor.moveToFirst()) userId = cursor.getInt(0)
+        cursor.close()
+        return userId
+    }
+
+    fun insertUserByEmail(username: String, email: String, password: String, phone: String? = null): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
             put("username", username.trim())
             put("email", email.trim())
-            put("phone", phone.trim())
+            put("phone", phone?.trim())
             put("password", password.trim())
             put("role", "user")
             put("createdAt", System.currentTimeMillis().toString())
@@ -147,38 +159,6 @@ class UserDatabaseHelper(context: Context) :
         }
         // Trả về ID của user mới hoặc -1 nếu thất bại (trùng username/SĐT)
         return db.insert("users", null, values)
-    }
-
-    fun checkUserByEmail(email: String, password: String): Int {
-        val db = readableDatabase
-        val cursor = db.rawQuery(
-            "SELECT id, username, role, phone, email, createdAt, avatarPath FROM users WHERE id = ?",
-            arrayOf(userId.toString())
-        )
-        var user: User? = null
-        if (cursor.moveToFirst()) {
-            val username = cursor.getString(1) ?: ""
-            user = User(
-                id = cursor.getInt(0),
-                username = username,
-                role = cursor.getString(2) ?: "user",
-                name = username,
-                phone = cursor.getString(3),
-                email = cursor.getString(4),
-                createdAt = cursor.getString(5),
-                avatarPath = cursor.getString(6)
-            )
-        }
-        cursor.close()
-        return user
-    }
-
-    fun updateAvatar(userId: Int, path: String): Boolean {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put("avatarPath", path)
-        }
-        return db.update("users", values, "id = ?", arrayOf(userId.toString())) > 0
     }
 
     // CÁC HÀM XỬ LÝ YÊU CẦU ARTIST
