@@ -6,7 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -19,22 +18,24 @@ import com.example.project.adapter.BannerPlaylistAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
+import com.example.project.ui.PlaylistDetailFragment
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private lateinit var songAdapter: SongAdapter
     private lateinit var artistAdapter: ArtistAdapter
     private lateinit var favoriteSongAdapter: SongAdapter
-    private lateinit var recentAdapter: SongAdapter
-    private lateinit var homeGenreAdapter: HomeGenreAdapter
+    private lateinit var recentAdapter: SongAdapter // Adapter cho nhạc gần đây
     private lateinit var dbHelper: SongDatabaseHelper
 
+    // --- CÁC BIẾN CHO BANNER SLIDER ---
     private lateinit var viewPagerBanner: ViewPager2
     private lateinit var tabLayoutIndicator: TabLayout
     private lateinit var bannerAdapter: BannerPlaylistAdapter
     private val sliderHandler = Handler(Looper.getMainLooper())
     private lateinit var sliderRunnable: Runnable
 
+    // Biến lưu User ID hiện tại
     private var currentUserId: Int = -1
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -42,6 +43,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         dbHelper = SongDatabaseHelper(requireContext())
 
+        // --- 0. LOGIC LẤY THÔNG TIN NGƯỜI DÙNG ---
         val sharedPref = requireContext().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
         currentUserId = sharedPref.getInt("user_id", -1)
 
@@ -50,23 +52,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         tvWelcomeUser.text = if (!userName.isNullOrEmpty()) "Xin chào $userName!" else "Xin chào!"
 
+        // --- 1. SETUP RECYCLERVIEWS ---
         setupRecyclerViews(view)
 
+        // --- 2. SETUP BANNER SLIDER ---
         viewPagerBanner = view.findViewById(R.id.viewPagerBanner)
         tabLayoutIndicator = view.findViewById(R.id.tabLayoutIndicator)
         setupBanner()
 
+        // --- 3. LOAD DỮ LIỆU BAN ĐẦU ---
         loadData()
     }
 
     private fun setupRecyclerViews(view: View) {
-        val recyclerHomeTopic = view.findViewById<RecyclerView>(R.id.recyclerHomeTopic)
-        recyclerHomeTopic.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        homeGenreAdapter = HomeGenreAdapter { genre ->
-            Toast.makeText(requireContext(), "Chủ đề: ${genre.name}", Toast.LENGTH_SHORT).show()
-        }
-        recyclerHomeTopic.adapter = homeGenreAdapter
-
+        // 1. Trending (Ngang - Dạng Grid hoặc ô vuông)
         val recyclerTrending = view.findViewById<RecyclerView>(R.id.recyclerTrending)
         recyclerTrending.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         songAdapter = SongAdapter(onSongClick = { song ->
@@ -74,6 +73,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         })
         recyclerTrending.adapter = songAdapter
 
+        // 2. Artists (Ngang)
         val recyclerArtists = view.findViewById<RecyclerView>(R.id.recyclerArtists)
         recyclerArtists.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         artistAdapter = ArtistAdapter(mutableListOf()) { artist ->
@@ -81,6 +81,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         recyclerArtists.adapter = artistAdapter
 
+        // 3. Favorites (Ngang)
         val recyclerFavorites = view.findViewById<RecyclerView>(R.id.recyclerFavorites)
         recyclerFavorites.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         favoriteSongAdapter = SongAdapter(onSongClick = { song ->
@@ -88,11 +89,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         })
         recyclerFavorites.adapter = favoriteSongAdapter
 
+        // 4. NGHE GẦN ĐÂY (DỌC - ĐÃ SỬA: TRUYỀN isRecentView = true)
         val recyclerRecent = view.findViewById<RecyclerView>(R.id.recyclerRecentlyPlayed)
         recyclerRecent.layoutManager = LinearLayoutManager(requireContext())
 
         recentAdapter = SongAdapter(
-            isRecentView = true,
+            isRecentView = true, // QUAN TRỌNG: Để Adapter dùng layout item_recent_song
             onSongClick = { song ->
                 (activity as? MainActivity)?.playSong(song, dbHelper.getRecentlyPlayedSongs(currentUserId))
             }
@@ -104,60 +106,35 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         songAdapter.submitList(dbHelper.getAllSongs())
         artistAdapter.updateList(dbHelper.getAllArtists())
 
-        // --- CẬP NHẬT DANH SÁCH THỂ LOẠI TỪ TRANG SEARCH ---
-        val genreNames = listOf(
-            "Nhạc Trẻ", "Bolero", "Pop", "Rock",
-            "EDM", "Hip Hop", "R&B", "Jazz",
-            "Indie", "Acoustic", "Nhạc Phim", "Lofi"
-        )
-
-        val genreList = genreNames.mapIndexed { index, name ->
-            mapGenreToData(index, name)
-        }
-        homeGenreAdapter.submitList(genreList)
-
         updateFavoriteSongsUI()
         updateRecentSongsUI()
 
+        // Đồng bộ bài đang phát
         MainActivity.currentPlayingSong?.let { updatePlayingSong(it.id) }
-    }
-
-    private fun mapGenreToData(id: Int, name: String): Genre {
-        // Gán ảnh tương ứng cho từng thể loại.
-        // Hãy đảm bảo bạn đã thêm các file ảnh này vào thư mục drawable
-        val imageRes = when (name) {
-            "Nhạc Trẻ" -> R.drawable.bg_nhac_tre
-            "Bolero"   -> R.drawable.bg_bolero
-            "Pop"      -> R.drawable.bg_pop
-            "Rock"     -> R.drawable.bg_rock
-            "EDM"      -> R.drawable.bg_edm
-            "Hip Hop"  -> R.drawable.bg_hiphop
-            "R&B"      -> R.drawable.bg_rnb
-            "Jazz"     -> R.drawable.bg_jazz
-            "Indie"    -> R.drawable.bg_indie
-            "Acoustic" -> R.drawable.bg_acoustic
-            "Nhạc Phim"-> R.drawable.bg_nhac_phim
-            "Lofi"     -> R.drawable.bg_lofi
-            else       -> R.drawable.ic_music
-        }
-
-        return Genre(id, name, "#5E35B1", imageRes)
     }
 
     private fun updateFavoriteSongsUI() {
         val favoriteSongs = dbHelper.getFavoriteSongs()
         val hasData = favoriteSongs.isNotEmpty()
+
         view?.findViewById<TextView>(R.id.tvFavoritesTitle)?.visibility = if (hasData) View.VISIBLE else View.GONE
         view?.findViewById<RecyclerView>(R.id.recyclerFavorites)?.visibility = if (hasData) View.VISIBLE else View.GONE
-        if (hasData) favoriteSongAdapter.submitList(favoriteSongs)
+
+        if (hasData) {
+            favoriteSongAdapter.submitList(favoriteSongs)
+        }
     }
 
     private fun updateRecentSongsUI() {
         val recentSongs = dbHelper.getRecentlyPlayedSongs(currentUserId)
         val hasData = recentSongs.isNotEmpty()
+
         view?.findViewById<TextView>(R.id.tvRecentTitle)?.visibility = if (hasData) View.VISIBLE else View.GONE
         view?.findViewById<RecyclerView>(R.id.recyclerRecentlyPlayed)?.visibility = if (hasData) View.VISIBLE else View.GONE
-        if (hasData) recentAdapter.submitList(recentSongs)
+
+        if (hasData) {
+            recentAdapter.submitList(recentSongs)
+        }
     }
 
     private fun setupBanner() {
