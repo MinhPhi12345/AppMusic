@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import com.example.project.model.User
 
 class UserDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "UserDB", null, 8) { // Tăng version lên 8
+    SQLiteOpenHelper(context, "UserDB", null, 10) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -18,26 +18,24 @@ class UserDatabaseHelper(context: Context) :
                     "email TEXT UNIQUE," +
                     "password TEXT," +
                     "role TEXT DEFAULT 'user'," +
-                    "createdAt TEXT)"
+                    "createdAt TEXT," +
+                    "avatarPath TEXT)"
         )
 
-        // Tài khoản Admin mặc định
-        db.execSQL(
-            "INSERT INTO users (username, email, password, role) VALUES ('Admin','admin@gmail.com','123456','admin')"
-        )
-
-        // Tài khoản Artist mặc định
-        db.execSQL(
-            "INSERT INTO users (username, email, password, role) VALUES ('Artist','artist@gmail.com','123456','artist')"
-        )
+        // Tài khoản Admin mặc định với thời gian thực
+        val now = System.currentTimeMillis().toString()
+        db.execSQL("INSERT INTO users (username, email, password, role, createdAt) VALUES ('Admin','admin@gmail.com','123456','admin', '$now')")
+        db.execSQL("INSERT INTO users (username, email, password, role, createdAt) VALUES ('Artist','artist@gmail.com','123456','artist', '$now')")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS users")
-        onCreate(db)
+        if (oldVersion < 10) {
+            try {
+                db.execSQL("ALTER TABLE users ADD COLUMN avatarPath TEXT")
+            } catch (e: Exception) {}
+        }
     }
 
-    // --- CÁC HÀM ĐĂNG KÝ  ---
     fun insertUser(username: String, phone: String, password: String): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
@@ -62,49 +60,61 @@ class UserDatabaseHelper(context: Context) :
         return db.insert("users", null, values)
     }
 
-    // --- CÁC HÀM ĐĂNG NHẬP  ---
-    fun checkUserByEmail(email: String, password: String): Int {
-        val db = readableDatabase // Dùng readableDatabase khi chỉ đọc (SELECT)
+    fun checkUserByEmail(email: String, pass: String): Int {
+        val db = this.readableDatabase
         val cursor = db.rawQuery(
-            "SELECT id FROM users WHERE (email=? OR username=?) AND password=?",
-            arrayOf(email.trim(), email.trim(), password.trim())
+            "SELECT id FROM users WHERE email = ? AND password = ?",
+            arrayOf(email.trim(), pass.trim())
         )
-
-        var userId = -1
+        var id = -1
         if (cursor.moveToFirst()) {
-            userId = cursor.getInt(0)
+            id = cursor.getInt(0)
         }
         cursor.close()
-        return userId
+        return id
     }
 
-    fun checkUser(phone: String, password: String): Int {
-        val db = readableDatabase
+    fun checkUser(userInput: String, pass: String): Int {
+        val db = this.readableDatabase
         val cursor = db.rawQuery(
-            "SELECT id FROM users WHERE (phone=? OR username=?) AND password=?",
-            arrayOf(phone.trim(), phone.trim(), password.trim())
+            "SELECT id FROM users WHERE (username = ? OR phone = ?) AND password = ?",
+            arrayOf(userInput.trim(), userInput.trim(), pass.trim())
         )
-
-        var userId = -1
+        var id = -1
         if (cursor.moveToFirst()) {
-            userId = cursor.getInt(0)
+            id = cursor.getInt(0)
         }
         cursor.close()
-        return userId
+        return id
     }
 
-    // --- LẤY THÔNG TIN USER THEO ID ---
     fun getUserById(userId: Int): User? {
         val db = readableDatabase
         val cursor = db.rawQuery(
-            "SELECT id, role, username FROM users WHERE id = ?",
+            "SELECT id, role, username, phone, email, createdAt, avatarPath FROM users WHERE id = ?",
             arrayOf(userId.toString())
         )
         var user: User? = null
         if (cursor.moveToFirst()) {
-            user = User(cursor.getInt(0), cursor.getString(1), cursor.getString(2))
+            user = User(
+                id = cursor.getInt(0),
+                role = cursor.getString(1),
+                name = cursor.getString(2),
+                phone = cursor.getString(3),
+                email = cursor.getString(4),
+                createdAt = cursor.getString(5),
+                avatarPath = cursor.getString(6)
+            )
         }
         cursor.close()
         return user
+    }
+
+    fun updateAvatar(userId: Int, path: String): Boolean {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put("avatarPath", path)
+        }
+        return db.update("users", values, "id = ?", arrayOf(userId.toString())) > 0
     }
 }

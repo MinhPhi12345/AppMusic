@@ -69,7 +69,7 @@ class LoginActivity : AppCompatActivity() {
                 Toast.makeText(this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
 
                 // 4. Phân quyền chuyển trang
-                when (currentUser?.role) {
+                /*when (currentUser?.role) {
                     "admin" -> {
                         val intent = Intent(this, AdminActivity::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -87,6 +87,18 @@ class LoginActivity : AppCompatActivity() {
                         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                         startActivity(intent)
                     }
+                }*/
+                val role = currentUser?.role ?: "user"
+
+                // Luôn tạo MainActivity làm gốc để tránh lỗi thoát ứng dụng khi nhấn quay lại
+                val mainIntent = Intent(this, MainActivity::class.java)
+                mainIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                startActivity(mainIntent)
+
+                if (role == "admin") {
+                    // Nếu là admin, mở tiếp AdminActivity đè lên MainActivity
+                    val adminIntent = Intent(this, AdminActivity::class.java)
+                    startActivity(adminIntent)
                 }
                 finish()
 
