@@ -56,14 +56,15 @@ class LoginActivity : AppCompatActivity() {
             // Nếu ID khác -1 nghĩa là đăng nhập thành công
             if (loggedInUserId != -1) {
 
-                // 2. Lấy thông tin User bằng ID
+                // 2. Lấy thông পুরা User bằng ID
                 val currentUser = userDbHelper.getUserById(loggedInUserId)
 
+                // 3. Cập nhật SessionManager (Đã sửa .name thành .username)
                 val sessionManager = SessionManager(this)
                 sessionManager.createLoginSession(
                     userId = loggedInUserId,
                     role = currentUser?.role ?: "user",
-                    username = currentUser?.name ?: userInput
+                    username = currentUser?.username ?: userInput // SỬA Ở ĐÂY
                 )
 
                 Toast.makeText(this, "Đăng nhập thành công!", Toast.LENGTH_SHORT).show()
@@ -76,7 +77,7 @@ class LoginActivity : AppCompatActivity() {
                         startActivity(intent)
                     }
                     "artist" -> {
-                        // Tạm thời cho vào Main, sau này bạn có trang riêng thì đổi MainActivity thành trang của Nghệ sĩ
+                        // Tạm thời cho vào Main, sau này có trang riêng thì đổi MainActivity
                         val intent = Intent(this, MainActivity::class.java)
                         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                         startActivity(intent)

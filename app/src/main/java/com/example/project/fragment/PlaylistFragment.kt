@@ -21,6 +21,7 @@ import com.example.project.database.SongDatabaseHelper
 import com.example.project.databinding.FragmentPlaylistBinding
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder // Thêm import này
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 
@@ -32,7 +33,6 @@ class PlaylistFragment : Fragment() {
     private var selectedCoverUri: Uri? = null
     private var dialogPreviewImg: ImageView? = null
 
-    // Biến lưu trữ ID người dùng hiện tại
     private var currentUserId: Int = -1
 
     private val pickImageLauncher = registerForActivityResult(
@@ -59,7 +59,6 @@ class PlaylistFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         dbHelper = SongDatabaseHelper(requireContext())
 
-        // Lấy User ID từ SharedPreferences (đã lưu ở LoginActivity)
         val sharedPref = requireActivity().getSharedPreferences("UserSession", Context.MODE_PRIVATE)
         currentUserId = sharedPref.getInt("user_id", -1)
 
@@ -69,7 +68,6 @@ class PlaylistFragment : Fragment() {
     }
 
     private fun initAdapters() {
-        // Cập nhật màu tím mới để đồng bộ với toàn bộ App
         val currentThemeColor = Color.parseColor("#5E35B1")
 
         userPlaylistAdapter = PlaylistAdapter(
@@ -111,31 +109,30 @@ class PlaylistFragment : Fragment() {
     }
 
     private fun showCreatePlaylistDialog() {
-        val dialog = android.app.Dialog(requireContext())
-        dialog.setContentView(R.layout.dialog_playlist)
+        // --- SỬA ĐỔI CHÍNH Ở ĐÂY: DÙNG MaterialAlertDialogBuilder ---
+        val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_playlist, null)
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.CustomBottomSheetDialog) // Sử dụng style trong suốt bạn đã định nghĩa
+            .setView(dialogView)
+            .create()
 
         dialog.window?.apply {
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            // Ép background trong suốt để CardView của layout XML hiển thị đúng bo góc
+            setBackgroundDrawableResource(android.R.color.transparent)
         }
 
-        // --- CẬP NHẬT ÁNH XẠ THEO LAYOUT MỚI ---
-        val etName = dialog.findViewById<TextInputEditText>(R.id.etPlaylistName)
-        val cardCover = dialog.findViewById<MaterialCardView>(R.id.cardPlaylistCover) // Bấm vào Card để chọn ảnh
-        val imgCover = dialog.findViewById<ImageView>(R.id.imgPlaylistCover)
-        val btnSave = dialog.findViewById<MaterialButton>(R.id.btnSave)
-        val btnCancel = dialog.findViewById<MaterialButton>(R.id.btnCancel)
+        val etName = dialogView.findViewById<TextInputEditText>(R.id.etPlaylistName)
+        val cardCover = dialogView.findViewById<MaterialCardView>(R.id.cardPlaylistCover)
+        val imgCover = dialogView.findViewById<ImageView>(R.id.imgPlaylistCover)
+        val btnSave = dialogView.findViewById<MaterialButton>(R.id.btnSave)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancel)
+        val switchBanner = dialogView.findViewById<MaterialSwitch>(R.id.switchBanner)
 
-        val switchBanner = dialog.findViewById<MaterialSwitch>(R.id.switchBanner)
-
-        // 💡 LÔ-GÍC QUAN TRỌNG: Ẩn phần Đưa lên Banner đối với người dùng bình thường
         val bannerContainer = switchBanner?.parent as? LinearLayout
         bannerContainer?.visibility = View.GONE
 
         dialogPreviewImg = imgCover
         selectedCoverUri = null
 
-        // Thay vì nút Button, giờ bấm thẳng vào khung ảnh (CardView)
         cardCover?.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
@@ -148,9 +145,7 @@ class PlaylistFragment : Fragment() {
             }
 
             if (currentUserId != -1) {
-                // Type luôn là 0 (User playlist) vì người dùng không được phép tạo Banner (Type 1)
                 val successId = dbHelper.insertPlaylist(name, currentUserId, selectedCoverUri, 0)
-
                 if (successId != -1L) {
                     refreshPlaylists()
                     dialog.dismiss()
@@ -169,16 +164,11 @@ class PlaylistFragment : Fragment() {
 
     private fun loadData() {
         if (currentUserId == -1) return
-
         val all = dbHelper.getAllPlaylists(currentUserId)
-
         val userList = all.filter { it.type == 0 }
         val suggestedList = all.filter { it.type == 1 }
-
         userPlaylistAdapter.updateData(userList)
         suggestedPlaylistAdapter.updateData(suggestedList)
-
-        android.util.Log.d("DEBUG_DATA", "User ID: $currentUserId, Playlists count: ${userList.size}")
     }
 
     private fun refreshPlaylists() {
