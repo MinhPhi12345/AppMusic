@@ -57,38 +57,6 @@
                 android:layout_marginBottom="2dp"/>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="20dp">
-            <TextView
-                android:id="@+id/tvTopicTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Chủ Đề"
-                android:textSize="20sp"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textStyle="bold"/>
-            <TextView
-                android:id="@+id/tvMoreTopic"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:text="Thêm"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="14sp"/>
-        </RelativeLayout>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerHomeTopic"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="12dp"
-            android:paddingTop="8dp"
-            android:orientation="horizontal"
-            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
         <TextView
             android:id="@+id/tvTrendingTitle"
             android:layout_width="wrap_content"
