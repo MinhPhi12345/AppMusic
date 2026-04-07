@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="CustomTimePickerTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:headerBackground">#2A1E40</item>
+        <item name="android:numbersTextColor">#FFFFFF</item>
+        <item name="android:numbersInnerTextColor">#AAAAAA</item>
+        <item name="android:numbersSelectorColor">#7A5CFF</item>
+        <item name="android:numbersBackgroundColor">#1A102A</item>
+        <item name="android:amPmTextColor">#FFFFFF</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+    </style>
+</resources>

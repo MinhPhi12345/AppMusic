@@ -29,8 +29,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.example.project.dialog.ManagePlaylistSongsDialog
-import com.example.project.ui.PlaylistDetailFragment
+import com.example.project.fragment.PlaylistDetailFragment
 
 class ArtistStudioActivity : AppCompatActivity() {
 
@@ -133,7 +132,7 @@ class ArtistStudioActivity : AppCompatActivity() {
         songAdapter = SongAdapter(
             primaryColor = primaryColor,
             onSongClick = { song ->
-                val mainApp = com.example.project.activity.MainActivity.instance
+                val mainApp = MainActivity.instance
                 if (mainApp != null) {
                     mainApp.playSong(song, songAdapter.currentList)
                     Toast.makeText(this, "Đang phát: ${song.title}", Toast.LENGTH_SHORT).show()
@@ -160,6 +159,49 @@ class ArtistStudioActivity : AppCompatActivity() {
                 loadArtistSongs()
             }
         }
+    }
+
+    private fun loadArtistAlbums() {
+        val albums = dbHelper.getAlbumsByArtist(sessionManager.getUserId())
+        albumAdapter.updateData(albums)
+    }
+
+    private fun loadArtistSongs() {
+        val songs = dbHelper.getSongsByArtistId(sessionManager.getUserId())
+        songAdapter.submitList(songs)
+    }
+
+    private fun showCreateAlbumDialog() {
+        selectedCoverUri = null
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_create_album, null)
+        val dialog = MaterialAlertDialogBuilder(this).setView(dialogView).setCancelable(false).create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val edtName = dialogView.findViewById<EditText>(R.id.edtDialogAlbumName)
+        val imgCover = dialogView.findViewById<ImageView>(R.id.imgDialogAlbumCover)
+        val switchAlbumPublic = dialogView.findViewById<MaterialSwitch>(R.id.switchAlbumPublic)
+        val btnCreate = dialogView.findViewById<MaterialButton>(R.id.btnDialogCreate)
+
+        dialogView.findViewById<MaterialCardView>(R.id.cardAlbumCover).setOnClickListener {
+            tempImageView = imgCover
+            pickImageLauncher.launch("image/*")
+        }
+
+        btnCreate.setOnClickListener {
+            val name = edtName.text.toString().trim()
+            if (name.isNotEmpty()) {
+                val isPublic = if (switchAlbumPublic?.isChecked == true) 1 else 0
+                val newId = dbHelper.insertAlbum(name, sessionManager.getUserId(), selectedCoverUri, isPublic)
+                if (newId != -1L) {
+                    loadArtistAlbums()
+                    dialog.dismiss()
+                    Toast.makeText(this, "Đã tạo Album mới thành công", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        dialogView.findViewById<MaterialButton>(R.id.btnDialogCancel).setOnClickListener { dialog.dismiss() }
+        dialog.show()
     }
 
     private fun confirmDeleteSong(song: com.example.project.model.Song) {
@@ -262,19 +304,19 @@ class ArtistStudioActivity : AppCompatActivity() {
             pickImageLauncher.launch("image/*")
         }
 
-        val DEFAULT_ALBUM = "Không thêm"
+        val defaultAlbumLabel = "Không thêm"
         val albums = dbHelper.getAlbumsByArtist(sessionManager.getUserId())
-        val albumNames = mutableListOf(DEFAULT_ALBUM)
+        val albumNames = mutableListOf(defaultAlbumLabel)
         albumNames.addAll(albums.map { it.name })
         spinnerAlbum.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, albumNames))
-        spinnerAlbum.setText(DEFAULT_ALBUM, false)
+        spinnerAlbum.setText(defaultAlbumLabel, false)
 
         dialogView.findViewById<MaterialButton>(R.id.btnSave).setOnClickListener {
             val title = etTitle.text.toString().trim()
             if (title.isEmpty()) { etTitle.error = "Nhập tên bài hát"; return@setOnClickListener }
 
             val selectedAlbumName = spinnerAlbum.text.toString()
-            val albumId = if (selectedAlbumName == DEFAULT_ALBUM) -1L else albums.find { it.name == selectedAlbumName }?.id ?: -1L
+            val albumId = if (selectedAlbumName == defaultAlbumLabel) -1L else albums.find { it.name == selectedAlbumName }?.id ?: -1L
             val isPublicValue = if (switchPublic?.isChecked == true) 1 else 0
 
             val success = dbHelper.insertSong(
@@ -282,17 +324,17 @@ class ArtistStudioActivity : AppCompatActivity() {
                 artist = sessionManager.getUsername() ?: "Artist",
                 audioUri = audioUri,
                 coverUri = selectedSongCoverUri,
-                lyrics = etLyrics.text.toString().trim(),
                 albumId = albumId,
-                artistId = sessionManager.getUserId(),
-                isPublic = isPublicValue
+                lyrics = etLyrics.text.toString(),
+                isPublic = isPublicValue,
+                artistId = sessionManager.getUserId()
             )
 
             if (success != -1L) {
                 loadArtistSongs()
                 loadArtistAlbums()
                 dialog.dismiss()
-                Toast.makeText(this, "Đã thêm bài hát!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Đã tải lên bài hát thành công", Toast.LENGTH_SHORT).show()
             }
         }
         dialogView.findViewById<MaterialButton>(R.id.btnCancel).setOnClickListener { dialog.dismiss() }
@@ -305,98 +347,71 @@ class ArtistStudioActivity : AppCompatActivity() {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_studio_add_song, null)
         val dialog = MaterialAlertDialogBuilder(this).setView(dialogView).setCancelable(false).create()
 
-        // Cập nhật: Làm trong suốt nền Dialog
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        val tvDialogTitle = dialogView.findViewById<TextView>(R.id.tvDialogTitle)
+        val tvTitle = dialogView.findViewById<TextView>(R.id.tvDialogTitle)
         val etTitle = dialogView.findViewById<EditText>(R.id.etSongTitle)
         val etLyrics = dialogView.findViewById<EditText>(R.id.etLyrics)
-        tvEditAudioName = dialogView.findViewById<TextView>(R.id.tvAudioName)
+        val tvAudioName = dialogView.findViewById<TextView>(R.id.tvAudioName)
         val spinnerAlbum = dialogView.findViewById<AutoCompleteTextView>(R.id.spinnerAlbum)
         val switchPublic = dialogView.findViewById<MaterialSwitch>(R.id.switchPublic)
         val imgPreview = dialogView.findViewById<ImageView>(R.id.imgSongPreview)
+        val cardSongCover = dialogView.findViewById<MaterialCardView>(R.id.cardSongCover)
+        val btnChooseAudio = dialogView.findViewById<MaterialCardView>(R.id.btnChooseAudio)
 
-        tvDialogTitle?.text = "Chỉnh Sửa Bài Hát"
-        etTitle?.setText(song.title)
-        etLyrics?.setText(song.lyrics)
-        switchPublic?.isChecked = (song.isPublic == 1)
-        tvEditAudioName?.text = song.audioPath?.substringAfterLast("/") ?: "File cũ"
-        if (!song.coverPath.isNullOrEmpty()) Glide.with(this).load(song.coverPath).into(imgPreview!!)
+        tvTitle.text = "Chỉnh sửa bài hát"
+        etTitle.setText(song.title)
+        etLyrics.setText(song.lyrics)
+        tvAudioName.text = "Giữ nguyên file cũ"
+        switchPublic.isChecked = (song.isPublic == 1)
 
-        val albums = dbHelper.getAlbumsByArtist(sessionManager.getUserId())
-        val albumNames = mutableListOf("Không thêm")
-        albumNames.addAll(albums.map { it.name })
-        spinnerAlbum?.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, albumNames))
-        spinnerAlbum?.setText(albums.find { it.id == song.albumId }?.name ?: "Không thêm", false)
+        if (!song.coverPath.isNullOrEmpty()) {
+            Glide.with(this).load(song.coverPath).into(imgPreview)
+        }
 
-        dialogView.findViewById<MaterialCardView>(R.id.cardSongCover).setOnClickListener {
+        tvEditAudioName = tvAudioName
+        btnChooseAudio.setOnClickListener { editAudioLauncher.launch(arrayOf("audio/*")) }
+
+        cardSongCover.setOnClickListener {
             tempImageView = imgPreview
             pickImageLauncher.launch("image/*")
         }
-        dialogView.findViewById<MaterialCardView>(R.id.btnChooseAudio).setOnClickListener {
-            editAudioLauncher.launch(arrayOf("audio/*"))
-        }
+
+        val defaultAlbumLabel = "Không thêm"
+        val albums = dbHelper.getAlbumsByArtist(sessionManager.getUserId())
+        val albumNames = mutableListOf(defaultAlbumLabel)
+        albumNames.addAll(albums.map { it.name })
+        spinnerAlbum.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, albumNames))
+
+        val currentAlbum = albums.find { it.id == song.albumId }
+        spinnerAlbum.setText(currentAlbum?.name ?: defaultAlbumLabel, false)
 
         dialogView.findViewById<MaterialButton>(R.id.btnSave).setOnClickListener {
-            val selectedAlbumName = spinnerAlbum?.text.toString()
-            val albumId = if (selectedAlbumName == "Không thêm") -1L else albums.find { it.name == selectedAlbumName }?.id ?: -1L
+            val title = etTitle.text.toString().trim()
+            if (title.isEmpty()) return@setOnClickListener
+
+            val selectedAlbumName = spinnerAlbum.text.toString()
+            val albumId = if (selectedAlbumName == defaultAlbumLabel) -1L else albums.find { it.name == selectedAlbumName }?.id ?: -1L
+            val isPublicValue = if (switchPublic.isChecked) 1 else 0
 
             val success = dbHelper.updateSong(
                 id = song.id,
-                title = etTitle?.text.toString(),
-                lyrics = etLyrics?.text.toString(),
-                coverUri = selectedSongCoverUri,
-                audioUri = editAudioUri,
+                title = title,
+                lyrics = etLyrics.text.toString(),
                 albumId = albumId,
-                isPublic = if (switchPublic?.isChecked == true) 1 else 0
+                isPublic = isPublicValue,
+                coverUri = selectedSongCoverUri,
+                audioUri = editAudioUri
             )
+
             if (success) {
                 loadArtistSongs()
                 loadArtistAlbums()
                 dialog.dismiss()
-                Toast.makeText(this, "Đã cập nhật!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Đã cập nhật bài hát", Toast.LENGTH_SHORT).show()
             }
         }
         dialogView.findViewById<MaterialButton>(R.id.btnCancel).setOnClickListener { dialog.dismiss() }
-        dialog.show()
-    }
-
-    private fun showCreateAlbumDialog() {
-        selectedCoverUri = null
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_create_album, null)
-        val dialog = MaterialAlertDialogBuilder(this).setView(dialogView).setCancelable(false).create()
-
-        // Cập nhật: Làm trong suốt nền Dialog
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        val edtName = dialogView.findViewById<EditText>(R.id.edtDialogAlbumName)
-        val imgCover = dialogView.findViewById<ImageView>(R.id.imgDialogAlbumCover)
-        val switchAlbumPublic = dialogView.findViewById<MaterialSwitch>(R.id.switchAlbumPublic)
-
-        dialogView.findViewById<MaterialCardView>(R.id.cardAlbumCover).setOnClickListener {
-            tempImageView = imgCover
-            pickImageLauncher.launch("image/*")
-        }
-
-        dialogView.findViewById<MaterialButton>(R.id.btnDialogCreate).setOnClickListener {
-            val name = edtName.text.toString().trim()
-            if (name.isNotEmpty()) {
-                val isPublicValue = if (switchAlbumPublic?.isChecked == true) 1 else 0
-                val result = dbHelper.insertAlbum(
-                    name,
-                    sessionManager.getUserId(),
-                    selectedCoverUri,
-                    isPublicValue
-                )
-
-                if (result != -1L) {
-                    loadArtistAlbums()
-                    dialog.dismiss()
-                    Toast.makeText(this, "Tạo Album thành công!", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        dialogView.findViewById<MaterialButton>(R.id.btnDialogCancel).setOnClickListener { dialog.dismiss() }
         dialog.show()
     }
 
@@ -405,23 +420,16 @@ class ArtistStudioActivity : AppCompatActivity() {
         if (uri.scheme == "content") {
             contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                    if (index != -1) result = cursor.getString(index)
+                    val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex != -1) result = cursor.getString(nameIndex)
                 }
             }
         }
-        return result ?: uri.path?.substringAfterLast('/') ?: "audio_file"
-    }
-
-    private fun loadArtistAlbums() {
-        val albums = dbHelper.getAlbumsByArtist(sessionManager.getUserId())
-        findViewById<TextView>(R.id.tvTotalAlbums).text = albums.size.toString()
-        albumAdapter.updateData(albums)
-    }
-
-    private fun loadArtistSongs() {
-        val mySongs = dbHelper.getSongsByArtistId(sessionManager.getUserId())
-        findViewById<TextView>(R.id.tvTotalSongs).text = mySongs.size.toString()
-        songAdapter.submitList(mySongs)
+        if (result == null) {
+            result = uri.path
+            val cut = result?.lastIndexOf('/') ?: -1
+            if (cut != -1) result = result?.substring(cut + 1)
+        }
+        return result ?: "file_audio"
     }
 }

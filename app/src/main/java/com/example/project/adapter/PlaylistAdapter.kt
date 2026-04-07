@@ -19,7 +19,7 @@ import java.io.File
 
 class PlaylistAdapter(
     private var playlists: List<Playlist>,
-    private var primaryColor: Int, // 1. Thêm biến màu chủ đạo vào đây
+    private var primaryColor: Int,
     private val onCreateClick: () -> Unit,
     private val onPlaylistClick: (Playlist) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -35,15 +35,13 @@ class PlaylistAdapter(
         notifyDataSetChanged()
     }
 
-    // Hàm tiện ích để cập nhật màu chủ đạo nếu người dùng đổi Theme live trong app
     fun updateThemeColor(newColor: Int) {
         this.primaryColor = newColor
-        notifyItemChanged(0) // Chỉ cần refresh lại item đầu tiên (Tạo mới)
+        notifyItemChanged(0)
     }
 
     inner class CreateViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val cardCreate: MaterialCardView? = view.findViewById(R.id.cardItemContainer)
-        // 2. Map thêm Header và ImageView để đổi màu
         val layoutHeader: FrameLayout? = view.findViewById(R.id.layoutHeaderCreate)
         val imgIcon: ImageView? = view.findViewById(R.id.imgPlaylist)
         val txtTitle: TextView? = view.findViewById(R.id.txtPlaylistName)
@@ -55,6 +53,7 @@ class PlaylistAdapter(
         val imgCover: ImageView = view.findViewById(R.id.imgPlaylist)
         val txtName: TextView = view.findViewById(R.id.txtPlaylistName)
         val txtCount: TextView = view.findViewById(R.id.txtSubtitle)
+        val txtCreatedAt: TextView? = view.findViewById(R.id.txtCreatedAt)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -75,34 +74,22 @@ class PlaylistAdapter(
 
     @SuppressLint("ClickableViewAccessibility", "SetTextI18n")
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-
-        // 1. XỬ LÝ NÚT TẠO (Vị trí 0)
         if (holder is CreateViewHolder) {
-            // Tự động tạo màu nền nhạt từ primaryColor (Opacity khoảng 15% ~ Alpha 38/255)
             val lightBgColor = ColorUtils.setAlphaComponent(primaryColor, 38)
-
-            // Đổi màu viền thẻ
             holder.cardCreate?.strokeColor = primaryColor
-
-            // Đổi màu nền (dựa theo XML, màu nhạt nằm ở Header)
             holder.layoutHeader?.setBackgroundColor(lightBgColor)
-
-            // Đổi màu Icon (+ tint)
             holder.imgIcon?.imageTintList = ColorStateList.valueOf(primaryColor)
-
-            // Đổi màu Text
             holder.txtTitle?.setTextColor(primaryColor)
-            holder.txtSub?.setTextColor(Color.parseColor("#9E9E9E")) // Giữ nguyên xám cho Subtitle
-
+            holder.txtSub?.setTextColor(Color.parseColor("#9E9E9E"))
             holder.itemView.setOnClickListener { onCreateClick() }
-        }
-
-        // 2. XỬ LÝ PLAYLIST THƯỜNG (Vị trí 1+)
-        else if (holder is PlaylistViewHolder) {
+        } else if (holder is PlaylistViewHolder) {
             val playlist = playlists[position - 1]
 
             holder.txtName.text = playlist.name
             holder.txtCount.text = "${playlist.songCount} bài hát"
+            
+            // Tạm thời để placeholder vì Model Playlist chưa có trường thời gian
+            holder.txtCreatedAt?.text = "Vừa xong"
 
             val coverSource: Any = if (!playlist.coverPath.isNullOrEmpty()) {
                 val file = File(playlist.coverPath)

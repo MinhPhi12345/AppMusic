@@ -118,15 +118,17 @@ class UserDatabaseHelper(context: Context) :
     fun getUserById(userId: Int): User? {
         val db = readableDatabase
         val cursor = db.rawQuery(
-            "SELECT id, role, username, phone, email, createdAt, avatarPath FROM users WHERE id = ?",
+            "SELECT id, username, role, phone, email, createdAt, avatarPath FROM users WHERE id = ?",
             arrayOf(userId.toString())
         )
         var user: User? = null
         if (cursor.moveToFirst()) {
+            val username = cursor.getString(1) ?: ""
             user = User(
                 id = cursor.getInt(0),
-                role = cursor.getString(1) ?: "user",
-                username = cursor.getString(2),
+                username = username,
+                role = cursor.getString(2) ?: "user",
+                name = username,
                 phone = cursor.getString(3),
                 email = cursor.getString(4),
                 createdAt = cursor.getString(5),

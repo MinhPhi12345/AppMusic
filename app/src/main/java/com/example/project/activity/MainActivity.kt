@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.widget.ImageButton
@@ -24,7 +26,7 @@ import com.example.project.fragment.SettingsFragment
 import com.example.project.fragment.FavoriteFragment
 import com.example.project.fragment.SongsFragment
 import com.example.project.fragment.ArtistDetailFragment
-import com.example.project.ui.PlaylistDetailFragment
+import com.example.project.fragment.PlaylistDetailFragment
 
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.example.project.database.SongDatabaseHelper
@@ -45,7 +47,11 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var dbHelper: SongDatabaseHelper
     private lateinit var sessionManager: SessionManager
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val handler = Handler(Looper.getMainLooper())
+    
+    // Quản lý hẹn giờ tắt nhạc toàn cục
+    private val sleepTimerHandler = Handler(Looper.getMainLooper())
+    private var sleepTimerRunnable: Runnable? = null
 
     companion object {
         var mediaPlayer: MediaPlayer? = null
@@ -185,16 +191,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // --- ĐÃ CẬP NHẬT: HÀM ĐỔI MÀU ĐỆ QUY ---
     fun updateSongColorInFragment(songId: Long) {
-        // Quét toàn bộ danh sách fragment đang có trong manager
         notifyFragmentsUpdate(supportFragmentManager.fragments, songId)
     }
 
     private fun notifyFragmentsUpdate(fragments: List<Fragment?>, songId: Long) {
         for (fragment in fragments) {
             if (fragment != null && fragment.isAdded && fragment.isVisible) {
-                // Kiểm tra và gọi hàm đổi màu của từng loại Fragment
                 when (fragment) {
                     is HomeFragment -> fragment.updatePlayingSong(songId)
                     is FavoriteFragment -> fragment.updatePlayingSong(songId)
@@ -203,8 +206,6 @@ class MainActivity : AppCompatActivity() {
                     is ArtistDetailFragment -> fragment.updatePlayingSong(songId)
                 }
 
-                // QUAN TRỌNG: Nếu fragment này chứa các fragment con (như LibraryFragment chứa ViewPager)
-                // thì phải quét tiếp vào bên trong childFragmentManager
                 val childFragments = fragment.childFragmentManager.fragments
                 if (childFragments.isNotEmpty()) {
                     notifyFragmentsUpdate(childFragments, songId)
@@ -315,18 +316,32 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
+    // --- HÀM HẸN GIỜ TOÀN CỤC ---
+    fun startSleepTimer(millis: Long) {
+        sleepTimerRunnable?.let { sleepTimerHandler.removeCallbacks(it) }
+        
+        sleepTimerRunnable = Runnable {
+            mediaPlayer?.let {
+                if (it.isPlaying) {
+                    it.pause()
+                    updateMiniPlayerUI()
+                    currentPlayingSong?.let { song -> updateSongColorInFragment(song.id) }
+                    
+                    // Thông báo cho SongDetailActivity nếu nó đang mở
+                    val currentActivity = (this as? MainActivity)
+                    Toast.makeText(applicationContext, "Hẹn giờ: Đã tự động tắt nhạc", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        
+        sleepTimerHandler.postDelayed(sleepTimerRunnable!!, millis)
+    }
+
     override fun onResume() {
         super.onResume()
         updateMiniPlayerUI()
         currentPlayingSong?.let {
-            handler.postDelayed({ updateSongColorInFragment(it.id) }, 300)
-            if (mediaPlayer?.isPlaying == true) startSeekBarUpdate()
+            handler.postDelayed({ updateSongColorInFragment(it.id) }, 500)
         }
-    }
-
-    override fun onDestroy() {
-        handler.removeCallbacks(updateSeekBarTask)
-        instance = null
-        super.onDestroy()
     }
 }
