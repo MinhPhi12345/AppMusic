@@ -13,7 +13,6 @@ import com.example.project.model.Playlist
 import com.example.project.model.Song
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import com.example.project.model.Artist
 
 class SongDatabaseHelper(context: Context) :
@@ -22,13 +21,14 @@ class SongDatabaseHelper(context: Context) :
     companion object {
         private const val TAG = "SongDatabaseHelper"
         private const val DATABASE_NAME = "music.db"
-        private const val DATABASE_VERSION = 10
+        private const val DATABASE_VERSION = 3
 
         private const val TABLE_RECENTLY_PLAYED = "recently_played"
         private const val COL_RECENT_ID = "recent_id"
         private const val COL_RECENT_SONG_ID = "song_id"
         private const val COL_RECENT_USER_ID = "user_id"
         private const val COL_RECENT_TIMESTAMP = "timestamp"
+
         // Songs table
         private const val TABLE_SONGS = "songs"
         private const val COL_ID = "id"
@@ -64,7 +64,6 @@ class SongDatabaseHelper(context: Context) :
         private const val TABLE_SEARCH_HISTORY = "search_history"
         private const val COL_HISTORY_ID = "history_id"
         private const val COL_HISTORY_KEYWORD = "keyword"
-        private const val COL_HISTORY_TIMESTAMP = "timestamp"
 
         // Genres tables
         private const val TABLE_GENRES = "genres"
@@ -82,13 +81,24 @@ class SongDatabaseHelper(context: Context) :
         private const val COL_ALBUM_ARTIST_ID = "artist_user_id"
         private const val COL_ALBUM_COVER = "coverPath"
         private const val COL_IS_PUBLIC = "is_public"
-
     }
+
     private val appContext: Context = context.applicationContext
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    // ĐÂY CHÍNH LÀ HÀM BẠN BỊ THIẾU ĐỂ FIX LỖI "FOREIGN KEY"
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        try {
+            // Tạo một Album ảo có ID = -1 để hứng các bài hát lẻ không thuộc album nào
+            db.execSQL("INSERT OR IGNORE INTO albums (id, name, artist_user_id, coverPath, is_public) VALUES (-1, 'Bài hát lẻ', -1, NULL, 0)")
+        } catch (e: Exception) {
+            Log.e(TAG, "Lỗi tạo album mặc định", e)
+        }
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -174,6 +184,7 @@ class SongDatabaseHelper(context: Context) :
             )
         """.trimIndent()
             db.execSQL(createSongGenres)
+
             db.execSQL("""
             CREATE TABLE $TABLE_RECENTLY_PLAYED (
                 $COL_RECENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -190,10 +201,17 @@ class SongDatabaseHelper(context: Context) :
                 $COL_ALBUM_NAME TEXT NOT NULL,
                 $COL_ALBUM_ARTIST_ID INTEGER,
                 $COL_ALBUM_COVER TEXT,
-                is_public INTEGER DEFAULT 0
+                is_public INTEGER DEFAULT 0,
+                is_favorite INTEGER DEFAULT 0
             )
         """.trimIndent()
             db.execSQL(createAlbums)
+
+            val dummyArtist = """
+            INSERT INTO artists (userId, name, imagePath) 
+            VALUES (2, 'Artist', null) -- 2 là ID mặc định của tài khoản Artist bên UserDB
+        """.trimIndent()
+            db.execSQL(dummyArtist)
 
             Log.d(TAG, "Đã tạo tất cả các bảng thành công")
 
@@ -203,109 +221,29 @@ class SongDatabaseHelper(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
-            try {
-                val createSearchHistory = """
-            CREATE TABLE IF NOT EXISTS $TABLE_SEARCH_HISTORY (
-                $COL_HISTORY_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COL_HISTORY_KEYWORD TEXT UNIQUE, 
-                $COL_HISTORY_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP
-            )
-        """.trimIndent()
-                db.execSQL(createSearchHistory)
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v2", e) }
-        }
-
-        if (oldVersion < 3) {
-            try {
-                db.execSQL("CREATE TABLE IF NOT EXISTS $TABLE_GENRES ($COL_GENRE_ID INTEGER PRIMARY KEY AUTOINCREMENT, $COL_GENRE_NAME TEXT UNIQUE NOT NULL)")
-                db.execSQL("""
-                    CREATE TABLE IF NOT EXISTS $TABLE_SONG_GENRES (
-                        $COL_SG_SONG_ID INTEGER,
-                        $COL_SG_GENRE_ID INTEGER,
-                        PRIMARY KEY($COL_SG_SONG_ID, $COL_SG_GENRE_ID),
-                        FOREIGN KEY($COL_SG_SONG_ID) REFERENCES $TABLE_SONGS($COL_ID) ON DELETE CASCADE,
-                        FOREIGN KEY($COL_SG_GENRE_ID) REFERENCES $TABLE_GENRES($COL_GENRE_ID) ON DELETE CASCADE
-                    )
-                """.trimIndent())
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v3", e) }
-        }
-
-        if (oldVersion < 4) {
-            try {
-                db.execSQL("""
-                    CREATE TABLE IF NOT EXISTS $TABLE_RECENTLY_PLAYED (
-                        $COL_RECENT_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                        $COL_RECENT_SONG_ID INTEGER,
-                        $COL_RECENT_USER_ID INTEGER,
-                        $COL_RECENT_TIMESTAMP DATETIME DEFAULT CURRENT_TIMESTAMP,
-                        UNIQUE($COL_RECENT_SONG_ID, $COL_RECENT_USER_ID) ON CONFLICT REPLACE
-                    )
-                """.trimIndent())
-                db.execSQL("ALTER TABLE $TABLE_PLAYLISTS ADD COLUMN user_id INTEGER")
-                db.execSQL("UPDATE $TABLE_PLAYLISTS SET user_id = 1 WHERE user_id IS NULL")
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v4", e) }
-        }
-
-        if (oldVersion < 5) {
-            try {
-                db.execSQL("""
-                    CREATE TABLE IF NOT EXISTS $TABLE_ALBUMS (
-                        $COL_ALBUM_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                        $COL_ALBUM_NAME TEXT NOT NULL,
-                        $COL_ALBUM_ARTIST_ID INTEGER,
-                        $COL_ALBUM_COVER TEXT
-                    )
-                """.trimIndent())
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN album_id INTEGER DEFAULT -1")
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v5", e) }
-        }
-
-        if (oldVersion < 6) {
-            try {
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN artist_id INTEGER DEFAULT -1")
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v6", e) }
-        }
-
-        if (oldVersion < 7) {
-            try {
-                db.execSQL("ALTER TABLE $TABLE_SONGS ADD COLUMN $COL_IS_PUBLIC INTEGER DEFAULT 0")
-                db.execSQL("UPDATE $TABLE_SONGS SET $COL_IS_PUBLIC = 1 WHERE artist_id = -1")
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v7", e) }
-        }
-
-        if (oldVersion < 8) {
-            try {
-                db.execSQL("ALTER TABLE $TABLE_ALBUMS ADD COLUMN is_public INTEGER DEFAULT 0")
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v8", e) }
-        }
-
-        if (oldVersion < 9) {
-            try {
-                db.execSQL("DROP TABLE IF EXISTS artists")
-                val createArtists = """
-                    CREATE TABLE artists (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        userId INTEGER, 
-                        name TEXT NOT NULL,
-                        imagePath TEXT
-                    )
-                    """.trimIndent()
-                db.execSQL(createArtists)
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v9", e) }
-        }
-
-        if (oldVersion < 10) {
+        if (oldVersion < 1) {
             try {
                 db.execSQL("ALTER TABLE $TABLE_PLAYLISTS ADD COLUMN $COL_PLAYLIST_CREATED_AT INTEGER")
                 db.execSQL("UPDATE $TABLE_PLAYLISTS SET $COL_PLAYLIST_CREATED_AT = ${System.currentTimeMillis()} WHERE $COL_PLAYLIST_CREATED_AT IS NULL")
                 Log.i(TAG, "Nâng cấp v10 thành công: Đã thêm cột created_at cho playlists")
-            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v10", e) }
+            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v1", e) }
+        }
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE $TABLE_ALBUMS ADD COLUMN is_favorite INTEGER DEFAULT 0")
+                Log.i(TAG, "Nâng cấp v11 thành công: Đã thêm cột is_favorite cho albums")
+            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v2", e) }
+        }
+        if (oldVersion < 3) {
+            try {
+                db.execSQL("ALTER TABLE albums ADD COLUMN is_favorite INTEGER DEFAULT 0")
+            } catch (e: Exception) {
+                Log.e(TAG, "Lỗi cập nhật v3: Cột is_favorite có thể đã tồn tại")
+            }
         }
     }
 
-    // --- QUẢN LÝ THỂ LOẠI ---
-
+    // --- QUẢN LÝ THỂ LOẠI (GENRES) ---
     fun addGenreToSong(songId: Long, genreName: String) {
         val db = writableDatabase
         val cleanGenre = genreName.trim()
@@ -352,10 +290,23 @@ class SongDatabaseHelper(context: Context) :
         return list
     }
 
+
+    // --- QUẢN LÝ BÀI HÁT (SONGS) ---
     fun getAllSongs(): List<Song> {
         val songs = mutableListOf<Song>()
         readableDatabase.query(TABLE_SONGS, null, "$COL_IS_PUBLIC = 1", null, null, null, "$COL_ID DESC").use { cursor ->
             while (cursor.moveToNext()) songs.add(cursorToSong(cursor))
+        }
+        return songs
+    }
+
+    fun getAllSongsForAdmin(): List<Song> {
+        val songs = mutableListOf<Song>()
+        // Truy vấn không có điều kiện is_public = 1
+        readableDatabase.query(TABLE_SONGS, null, null, null, null, null, "$COL_ID DESC").use { cursor ->
+            while (cursor.moveToNext()) {
+                songs.add(cursorToSong(cursor))
+            }
         }
         return songs
     }
@@ -422,8 +373,11 @@ class SongDatabaseHelper(context: Context) :
             put(COL_TITLE, title); put(COL_ARTIST, artist); put(COL_ALBUM, album)
             put(COL_DURATION, finalDuration); put(COL_COVER_PATH, coverPath)
             put(COL_AUDIO_PATH, audioPath); put(COL_LYRICS, lyrics)
-            if (albumId != -1L) put("album_id", albumId)
-            if (artistId != -1) put("artist_id", artistId)
+
+            // XỬ LÝ ID ĐỂ TRÁNH LỖI FOREIGN KEY
+            if (albumId != -1L) put("album_id", albumId) else putNull("album_id")
+            if (artistId != -1) put("artist_id", artistId) else putNull("artist_id")
+
             put("is_public", isPublic)
         }
         return writableDatabase.insert(TABLE_SONGS, null, values)
@@ -439,23 +393,41 @@ class SongDatabaseHelper(context: Context) :
             album?.let { values.put(COL_ALBUM, it) }
             durationMs?.let { values.put(COL_DURATION, it) }
             lyrics?.let { values.put(COL_LYRICS, it) }
-            albumId?.let { values.put("album_id", it) }
+
+            // Cập nhật album_id với null an toàn
+            albumId?.let {
+                if (it != -1L) values.put("album_id", it) else values.putNull("album_id")
+            }
+
             isPublic?.let { values.put("is_public", it) }
             coverUri?.let { uri ->
-                appContext.contentResolver.openInputStream(uri)?.use { input ->
-                    val bitmap = BitmapFactory.decodeStream(input) ?: return@use
-                    val file = File(File(appContext.filesDir, "covers"), "cover_${System.currentTimeMillis()}.jpg")
-                    FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-                    values.put(COL_COVER_PATH, file.absolutePath)
-                }
+                try {
+                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+                        val bitmap = BitmapFactory.decodeStream(input) ?: return@use
+
+                        val dir = File(appContext.filesDir, "covers")
+                        if (!dir.exists()) dir.mkdirs()
+
+                        val file = File(dir, "cover_${System.currentTimeMillis()}.jpg")
+                        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                        values.put(COL_COVER_PATH, file.absolutePath)
+                    }
+                } catch (e: Exception) { Log.e(TAG, "Lỗi cập nhật ảnh bìa", e) }
             }
+
             audioUri?.let { uri ->
-                appContext.contentResolver.openInputStream(uri)?.use { input ->
-                    val file = File(File(appContext.filesDir, "audios"), "audio_${System.currentTimeMillis()}.mp3")
-                    FileOutputStream(file).use { input.copyTo(it) }
-                    values.put(COL_AUDIO_PATH, file.absolutePath)
-                    values.put(COL_DURATION, getAudioDurationMs(file.absolutePath))
-                }
+                try {
+                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+
+                        val dir = File(appContext.filesDir, "audios")
+                        if (!dir.exists()) dir.mkdirs()
+
+                        val file = File(dir, "audio_${System.currentTimeMillis()}.mp3")
+                        FileOutputStream(file).use { input.copyTo(it) }
+                        values.put(COL_AUDIO_PATH, file.absolutePath)
+                        values.put(COL_DURATION, getAudioDurationMs(file.absolutePath))
+                    }
+                } catch (e: Exception) { Log.e(TAG, "Lỗi cập nhật file âm thanh", e) }
             }
             val rows = db.update(TABLE_SONGS, values, "$COL_ID = ?", arrayOf(id.toString()))
             db.setTransactionSuccessful()
@@ -470,6 +442,47 @@ class SongDatabaseHelper(context: Context) :
     fun updateSongPublicStatus(songId: Long, isPublic: Boolean): Boolean {
         val values = ContentValues().apply { put(COL_IS_PUBLIC, if (isPublic) 1 else 0) }
         return writableDatabase.update(TABLE_SONGS, values, "$COL_ID = ?", arrayOf(songId.toString())) > 0
+    }
+
+    fun getSongById(songId: Long): Song? {
+        readableDatabase.query(TABLE_SONGS, null, "$COL_ID = ?", arrayOf(songId.toString()), null, null, null).use { cursor ->
+            return if (cursor.moveToFirst()) cursorToSong(cursor) else null
+        }
+    }
+
+    fun getSongsByArtist(artistName: String): List<Song> {
+        val list = mutableListOf<Song>()
+        val selection = "$COL_ARTIST = ? AND $COL_IS_PUBLIC = 1"
+        readableDatabase.query(TABLE_SONGS, null, selection, arrayOf(artistName), null, null, "$COL_TITLE ASC").use { cursor ->
+            while (cursor.moveToNext()) list.add(cursorToSong(cursor))
+        }
+        return list
+    }
+
+    fun getSongsByArtistId(artistId: Int): List<Song> {
+        val songs = mutableListOf<Song>()
+        readableDatabase.query(TABLE_SONGS, null, "artist_id = ?", arrayOf(artistId.toString()), null, null, "$COL_ID DESC").use { cursor ->
+            while (cursor.moveToNext()) songs.add(cursorToSong(cursor))
+        }
+        return songs
+    }
+
+    // --- QUẢN LÝ PLAYLISTS ---
+
+    fun getPlaylistById(playlistId: Long): Playlist? {
+        val query = "SELECT * FROM $TABLE_PLAYLISTS WHERE $COL_PLAYLIST_ID = ?"
+        readableDatabase.rawQuery(query, arrayOf(playlistId.toString())).use { cursor ->
+            if (cursor.moveToFirst()) {
+                val name = cursor.getString(cursor.getColumnIndexOrThrow(COL_PLAYLIST_NAME))
+                val cover = cursor.getString(cursor.getColumnIndexOrThrow(COL_PLAYLIST_COVER_PATH))
+                val type = cursor.getInt(cursor.getColumnIndexOrThrow(COL_PLAYLIST_TYPE))
+                val isFav = cursor.getInt(cursor.getColumnIndexOrThrow(COL_PLAYLIST_IS_FAVORITE)) == 1
+                val createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_PLAYLIST_CREATED_AT))
+                val count = readableDatabase.rawQuery("SELECT COUNT(*) FROM $TABLE_PLAYLIST_SONGS WHERE $COL_PS_PLAYLIST_ID = ?", arrayOf(playlistId.toString())).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+                return Playlist(playlistId, name, cover, count, isFav, type, createdAt)
+            }
+        }
+        return null
     }
 
     fun getAllPlaylists(userId: Int): List<Playlist> {
@@ -548,47 +561,31 @@ class SongDatabaseHelper(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         return try {
-            // Xóa các bài hát nằm trong playlist này ở bảng trung gian trước
             db.delete(TABLE_PLAYLIST_SONGS, "$COL_PS_PLAYLIST_ID = ?", arrayOf(playlistId.toString()))
-            // Sau đó mới xóa chính playlist đó
             val rows = db.delete(TABLE_PLAYLISTS, "$COL_PLAYLIST_ID = ?", arrayOf(playlistId.toString()))
             db.setTransactionSuccessful()
             rows > 0
-        } catch (e: Exception) {
-            false
-        } finally {
-            db.endTransaction()
-        }
+        } catch (e: Exception) { false } finally { db.endTransaction() }
     }
 
     fun updatePlaylist(id: Long, name: String, coverUri: Uri? = null): Boolean {
         val db = writableDatabase
-        val values = ContentValues().apply {
-            put(COL_PLAYLIST_NAME, name)
-        }
-
+        val values = ContentValues().apply { put(COL_PLAYLIST_NAME, name) }
         coverUri?.let { uri ->
             try {
-                // Xử lý lưu ảnh mới nếu có
                 appContext.contentResolver.openInputStream(uri)?.use { input ->
                     val file = File(File(appContext.filesDir, "playlist_covers"), "pc_${System.currentTimeMillis()}.jpg")
                     if (!file.parentFile.exists()) file.parentFile.mkdirs()
                     FileOutputStream(file).use { BitmapFactory.decodeStream(input).compress(Bitmap.CompressFormat.JPEG, 85, it) }
                     values.put(COL_PLAYLIST_COVER_PATH, file.absolutePath)
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Lỗi khi cập nhật ảnh playlist", e)
-            }
+            } catch (e: Exception) { Log.e(TAG, "Lỗi khi cập nhật ảnh playlist", e) }
         }
-
         return db.update(TABLE_PLAYLISTS, values, "$COL_PLAYLIST_ID = ?", arrayOf(id.toString())) > 0
     }
 
     fun setPlaylistBannerStatus(playlistId: Long, isBanner: Boolean): Boolean {
-        val values = ContentValues().apply {
-            // Theo logic của bạn, nếu là banner thì type = 1 (TYPE_SUGGESTED), ngược lại type = 0 (TYPE_USER)
-            put(COL_PLAYLIST_TYPE, if (isBanner) TYPE_SUGGESTED else TYPE_USER)
-        }
+        val values = ContentValues().apply { put(COL_PLAYLIST_TYPE, if (isBanner) TYPE_SUGGESTED else TYPE_USER) }
         return writableDatabase.update(TABLE_PLAYLISTS, values, "$COL_PLAYLIST_ID = ?", arrayOf(playlistId.toString())) > 0
     }
 
@@ -619,20 +616,14 @@ class SongDatabaseHelper(context: Context) :
     }
 
     fun updatePlaylistName(playlistId: Long, newName: String): Boolean {
-        val values = ContentValues().apply {
-            put(COL_PLAYLIST_NAME, newName)
-        }
+        val values = ContentValues().apply { put(COL_PLAYLIST_NAME, newName) }
         return writableDatabase.update(TABLE_PLAYLISTS, values, "$COL_PLAYLIST_ID = ?", arrayOf(playlistId.toString())) > 0
     }
 
     fun isPlaylistFavorite(playlistId: Long): Boolean {
-        // Query cột isFavorite của playlist theo ID
         val query = "SELECT $COL_PLAYLIST_IS_FAVORITE FROM $TABLE_PLAYLISTS WHERE $COL_PLAYLIST_ID = ?"
         readableDatabase.rawQuery(query, arrayOf(playlistId.toString())).use { cursor ->
-            if (cursor.moveToFirst()) {
-                // Trả về true nếu giá trị trong database là 1
-                return cursor.getInt(0) == 1
-            }
+            if (cursor.moveToFirst()) return cursor.getInt(0) == 1
         }
         return false
     }
@@ -652,7 +643,6 @@ class SongDatabaseHelper(context: Context) :
 
     fun getSongsNotInPlaylist(playlistId: Long): List<Song> {
         val list = mutableListOf<Song>()
-        // Lấy tất cả các bài hát (hiển thị công khai) mà ID của nó KHÔNG NẰM TRONG danh sách các bài hát của playlist hiện tại
         val query = """
             SELECT * FROM $TABLE_SONGS 
             WHERE $COL_ID NOT IN (
@@ -661,47 +651,49 @@ class SongDatabaseHelper(context: Context) :
                 WHERE $COL_PS_PLAYLIST_ID = ?
             ) AND $COL_IS_PUBLIC = 1
         """.trimIndent()
-
         readableDatabase.rawQuery(query, arrayOf(playlistId.toString())).use { cursor ->
-            while (cursor.moveToNext()) {
-                list.add(cursorToSong(cursor))
-            }
-        }
-        return list
-    }
-
-    fun getSongById(songId: Long): Song? {
-        readableDatabase.query(TABLE_SONGS, null, "$COL_ID = ?", arrayOf(songId.toString()), null, null, null).use { cursor ->
-            return if (cursor.moveToFirst()) cursorToSong(cursor) else null
-        }
-    }
-
-    fun getSongsByArtist(artistName: String): List<Song> {
-        val list = mutableListOf<Song>()
-        // Tìm các bài hát có tên nghệ sĩ trùng khớp và đang ở trạng thái public
-        val selection = "$COL_ARTIST = ? AND $COL_IS_PUBLIC = 1"
-        val args = arrayOf(artistName)
-
-        readableDatabase.query(TABLE_SONGS, null, selection, args, null, null, "$COL_TITLE ASC").use { cursor ->
-            while (cursor.moveToNext()) {
-                list.add(cursorToSong(cursor))
-            }
-        }
-        return list
-    }
-
-    fun insertRecentlyPlayed(songId: Long, userId: Int) {
-        val values = ContentValues().apply { put(COL_RECENT_SONG_ID, songId); put(COL_RECENT_USER_ID, userId) }
-        writableDatabase.insertWithOnConflict(TABLE_RECENTLY_PLAYED, null, values, SQLiteDatabase.CONFLICT_REPLACE)
-    }
-
-    fun getRecentlyPlayedSongs(userId: Int): List<Song> {
-        val list = mutableListOf<Song>()
-        val query = "SELECT s.* FROM $TABLE_SONGS s INNER JOIN $TABLE_RECENTLY_PLAYED r ON s.$COL_ID = r.$COL_RECENT_SONG_ID WHERE r.$COL_RECENT_USER_ID = ? AND s.$COL_IS_PUBLIC = 1 ORDER BY r.$COL_RECENT_TIMESTAMP DESC LIMIT 10"
-        readableDatabase.rawQuery(query, arrayOf(userId.toString())).use { cursor ->
             while (cursor.moveToNext()) list.add(cursorToSong(cursor))
         }
         return list
+    }
+
+    // --- QUẢN LÝ ALBUMS ---
+
+    fun getAllAlbums(): List<Playlist> {
+        val list = mutableListOf<Playlist>()
+        val db = readableDatabase
+        // Truy vấn tất cả album từ mới đến cũ
+        db.query(TABLE_ALBUMS, null, null, null, null, null, "$COL_ALBUM_ID DESC").use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_ALBUM_ID))
+                val name = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_NAME))
+                val artistUserId = cursor.getInt(cursor.getColumnIndexOrThrow(COL_ALBUM_ARTIST_ID))
+                val cover = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_COVER))
+                val isPublic = cursor.getInt(cursor.getColumnIndexOrThrow("is_public"))
+                val isFav = cursor.getInt(cursor.getColumnIndexOrThrow("is_favorite")) == 1
+
+                // Lấy số lượng bài hát trong album này
+                val count = db.rawQuery("SELECT COUNT(*) FROM $TABLE_SONGS WHERE album_id = ?", arrayOf(id.toString())).use { c ->
+                    if (c.moveToFirst()) c.getInt(0) else 0
+                }
+
+                list.add(Playlist(id, name, cover, count, isFav, isPublic, artistUserId.toLong()))
+            }
+        }
+        return list
+    }
+
+    fun getAlbumById(albumId: Long): Playlist? {
+        readableDatabase.query(TABLE_ALBUMS, null, "$COL_ALBUM_ID = ?", arrayOf(albumId.toString()), null, null, null).use { cursor ->
+            if (cursor.moveToFirst()) {
+                val name = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_NAME))
+                val cover = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_COVER))
+                val isPublic = cursor.getInt(cursor.getColumnIndexOrThrow("is_public"))
+                val count = readableDatabase.rawQuery("SELECT COUNT(*) FROM $TABLE_SONGS WHERE album_id = ?", arrayOf(albumId.toString())).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+                return Playlist(albumId, name, cover, count, false, isPublic)
+            }
+        }
+        return null
     }
 
     fun insertAlbum(name: String, artistUserId: Int, coverUri: Uri? = null, isPublic: Int = 0): Long {
@@ -728,8 +720,9 @@ class SongDatabaseHelper(context: Context) :
                 val name = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_NAME))
                 val cover = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_COVER))
                 val isPublic = cursor.getInt(cursor.getColumnIndexOrThrow("is_public"))
+                val isFav = cursor.getInt(cursor.getColumnIndexOrThrow("is_favorite")) == 1
                 val count = readableDatabase.rawQuery("SELECT COUNT(*) FROM $TABLE_SONGS WHERE album_id = ?", arrayOf(id.toString())).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-                list.add(Playlist(id, name, cover, count, false, isPublic))
+                list.add(Playlist(id, name, cover, count, isFav, isPublic, artistUserId.toLong()))
             }
         }
         return list
@@ -743,23 +736,24 @@ class SongDatabaseHelper(context: Context) :
         return list
     }
 
-    fun getSongsByArtistId(artistId: Int): List<Song> {
-        val songs = mutableListOf<Song>()
-        readableDatabase.query(TABLE_SONGS, null, "artist_id = ?", arrayOf(artistId.toString()), null, null, "$COL_ID DESC").use { cursor ->
-            while (cursor.moveToNext()) songs.add(cursorToSong(cursor))
-        }
-        return songs
-    }
-
-    fun deleteAlbumWithSongs(albumId: Long): Boolean {
+    // --- HÀM XÓA ALBUM NHƯNG GIỮ LẠI BÀI HÁT ---
+    fun deleteAlbumOnly(albumId: Long): Boolean {
         val db = writableDatabase
         db.beginTransaction()
         return try {
-            db.delete(TABLE_SONGS, "album_id = ?", arrayOf(albumId.toString()))
+            // Bước 1: Cập nhật tất cả bài hát thuộc album này về trạng thái "Không thuộc album nào"
+            val values = ContentValues().apply {
+                put("album_id", -1L) // Hoặc putNull("album_id") tùy logic của bạn
+            }
+            db.update(TABLE_SONGS, values, "album_id = ?", arrayOf(albumId.toString()))
+
+            // Bước 2: Bây giờ mới xóa Album
             val rows = db.delete(TABLE_ALBUMS, "$COL_ALBUM_ID = ?", arrayOf(albumId.toString()))
+
             db.setTransactionSuccessful()
             rows > 0
         } catch (e: Exception) {
+            Log.e(TAG, "Lỗi khi xóa Album: ${e.message}")
             false
         } finally {
             db.endTransaction()
@@ -783,6 +777,101 @@ class SongDatabaseHelper(context: Context) :
             } catch (e: Exception) {}
         }
         return db.update(TABLE_ALBUMS, values, "$COL_ALBUM_ID = ?", arrayOf(id.toString())) > 0
+    }
+
+    // --- QUẢN LÝ ALBUM YÊU THÍCH ---
+    // 1. LẤY DANH SÁCH ALBUM YÊU THÍCH (CHO TAB FAVORITE)
+    fun getFavoriteAlbums(): List<Playlist> {
+        val list = mutableListOf<Playlist>()
+        // Chú ý: Điều kiện phải chính xác là "is_favorite = 1"
+        readableDatabase.query(TABLE_ALBUMS, null, "is_favorite = 1", null, null, null, "$COL_ALBUM_ID DESC").use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_ALBUM_ID))
+                val name = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_NAME))
+                val artistUserId = cursor.getInt(cursor.getColumnIndexOrThrow(COL_ALBUM_ARTIST_ID))
+                val cover = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALBUM_COVER))
+                val isPublic = cursor.getInt(cursor.getColumnIndexOrThrow("is_public"))
+
+                var count = 0
+                readableDatabase.rawQuery("SELECT COUNT(*) FROM $TABLE_SONGS WHERE album_id = ?", arrayOf(id.toString())).use { c ->
+                    if (c.moveToFirst()) count = c.getInt(0)
+                }
+
+                // Chú ý biến thứ 5 (isFavorite) phải được set là true
+                list.add(Playlist(id, name, cover, count, true, isPublic, artistUserId.toLong()))
+            }
+        }
+        return list
+    }
+
+    // 2. LƯU TRẠNG THÁI KHI BẤM NÚT TRÁI TIM
+    fun toggleFavoriteAlbum(albumId: Long, isFavorite: Boolean) {
+        val values = ContentValues().apply {
+            // Chú ý: Tên cột bắt buộc phải là "is_favorite"
+            put("is_favorite", if (isFavorite) 1 else 0)
+        }
+        writableDatabase.update(TABLE_ALBUMS, values, "$COL_ALBUM_ID = ?", arrayOf(albumId.toString()))
+    }
+
+    // 3. KIỂM TRA TRẠNG THÁI LÚC MỚI MỞ MÀN HÌNH
+    fun isAlbumFavorite(albumId: Long): Boolean {
+        readableDatabase.rawQuery(
+            "SELECT is_favorite FROM $TABLE_ALBUMS WHERE $COL_ALBUM_ID = ?",
+            arrayOf(albumId.toString())
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0) == 1
+            }
+        }
+        return false
+    }
+
+    // --- QUẢN LÝ NGHỆ SĨ (ARTISTS) ---
+
+    fun getArtistById(artistId: Int): Artist? {
+        readableDatabase.rawQuery("SELECT * FROM artists WHERE id = ?", arrayOf(artistId.toString())).use { cursor ->
+            if (cursor.moveToFirst()) {
+                val uId = if (!cursor.isNull(cursor.getColumnIndexOrThrow("userId"))) cursor.getInt(cursor.getColumnIndexOrThrow("userId")) else null
+                val name = cursor.getString(cursor.getColumnIndexOrThrow("name"))
+                val img = cursor.getString(cursor.getColumnIndexOrThrow("imagePath"))
+                return Artist(artistId, uId, name, img)
+            }
+        }
+        return null
+    }
+
+    fun updateArtist(artistId: Int, name: String, imageUri: Uri? = null): Boolean {
+        val db = writableDatabase
+        val values = ContentValues().apply { put("name", name) }
+        imageUri?.let { uri ->
+            try {
+                appContext.contentResolver.openInputStream(uri)?.use { input ->
+                    val file = File(File(appContext.filesDir, "artists"), "art_${System.currentTimeMillis()}.jpg")
+                    if (!file.parentFile.exists()) file.parentFile.mkdirs()
+                    FileOutputStream(file).use { input.copyTo(it) }
+                    values.put("imagePath", file.absolutePath)
+                }
+            } catch (e: Exception) {}
+        }
+        return db.update("artists", values, "id = ?", arrayOf(artistId.toString())) > 0
+    }
+
+    fun updateArtistAvatar(userId: Int, newPath: String): Boolean {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put("imagePath", newPath)
+        }
+
+        return db.update("artists", values, "userId = ?", arrayOf(userId.toString())) > 0
+    }
+
+    fun insertArtist(userId: Int, name: String, imagePath: String?): Long {
+        val values = ContentValues().apply {
+            put("userId", userId)
+            put("name", name)
+            put("imagePath", imagePath)
+        }
+        return writableDatabase.insert("artists", null, values)
     }
 
     fun insertArtist(userId: Int, name: String, imageUri: Uri?): Long {
@@ -816,10 +905,27 @@ class SongDatabaseHelper(context: Context) :
     }
 
     fun deleteArtist(artistId: Int): Boolean {
+        return writableDatabase.delete("artists", "id = ?", arrayOf(artistId.toString())) > 0
+    }
+
+    fun deleteArtistByUserId(userId: Int): Boolean {
         val db = writableDatabase
-        // Xóa nghệ sĩ trong bảng 'artists' dựa vào ID
-        val rowsDeleted = db.delete("artists", "id = ?", arrayOf(artistId.toString()))
-        return rowsDeleted > 0
+        return db.delete("artists", "userId = ?", arrayOf(userId.toString())) > 0
+    }
+
+    // --- LỊCH SỬ & PHÁT GẦN ĐÂY ---
+    fun insertRecentlyPlayed(songId: Long, userId: Int) {
+        val values = ContentValues().apply { put(COL_RECENT_SONG_ID, songId); put(COL_RECENT_USER_ID, userId) }
+        writableDatabase.insertWithOnConflict(TABLE_RECENTLY_PLAYED, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun getRecentlyPlayedSongs(userId: Int): List<Song> {
+        val list = mutableListOf<Song>()
+        val query = "SELECT s.* FROM $TABLE_SONGS s INNER JOIN $TABLE_RECENTLY_PLAYED r ON s.$COL_ID = r.$COL_RECENT_SONG_ID WHERE r.$COL_RECENT_USER_ID = ? AND s.$COL_IS_PUBLIC = 1 ORDER BY r.$COL_RECENT_TIMESTAMP DESC LIMIT 10"
+        readableDatabase.rawQuery(query, arrayOf(userId.toString())).use { cursor ->
+            while (cursor.moveToNext()) list.add(cursorToSong(cursor))
+        }
+        return list
     }
 
     fun insertSearchHistory(keyword: String) {
@@ -837,14 +943,12 @@ class SongDatabaseHelper(context: Context) :
     }
 
     fun deleteHistoryItem(keyword: String): Boolean {
-        val db = writableDatabase
-        // Xóa một từ khóa cụ thể khỏi bảng lịch sử tìm kiếm
-        val rowsDeleted = db.delete(TABLE_SEARCH_HISTORY, "$COL_HISTORY_KEYWORD = ?", arrayOf(keyword))
-        return rowsDeleted > 0
+        return writableDatabase.delete(TABLE_SEARCH_HISTORY, "$COL_HISTORY_KEYWORD = ?", arrayOf(keyword)) > 0
     }
 
     fun clearSearchHistory() { writableDatabase.delete(TABLE_SEARCH_HISTORY, null, null) }
 
+    // --- HELPER METHODS ---
     private fun getAudioDurationMs(path: String): String? {
         return try {
             val ret = android.media.MediaMetadataRetriever()

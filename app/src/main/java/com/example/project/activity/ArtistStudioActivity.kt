@@ -111,6 +111,7 @@ class ArtistStudioActivity : AppCompatActivity() {
                         putString("playlist_name", album.name)
                         putString("playlist_cover_path", album.coverPath)
                         putBoolean("is_album", true)
+                        putBoolean("is_manage_mode", true)
                     }
                 }
 
@@ -164,11 +165,17 @@ class ArtistStudioActivity : AppCompatActivity() {
     private fun loadArtistAlbums() {
         val albums = dbHelper.getAlbumsByArtist(sessionManager.getUserId())
         albumAdapter.updateData(albums)
+
+        val tvAlbumCount = findViewById<TextView>(R.id.tvTotalAlbums)
+        tvAlbumCount?.text = albums.size.toString()
     }
 
     private fun loadArtistSongs() {
         val songs = dbHelper.getSongsByArtistId(sessionManager.getUserId())
         songAdapter.submitList(songs)
+
+        val tvSongCount = findViewById<TextView>(R.id.tvTotalSongs)
+        tvSongCount?.text = songs.size.toString()
     }
 
     private fun showCreateAlbumDialog() {
@@ -224,7 +231,7 @@ class ArtistStudioActivity : AppCompatActivity() {
             .setMessage("Hành động này sẽ xóa Album và TẤT CẢ bài hát bên trong. Bạn có chắc chắn không?")
             .setNegativeButton("Hủy", null)
             .setPositiveButton("Xóa vĩnh viễn") { _, _ ->
-                if (dbHelper.deleteAlbumWithSongs(album.id)) {
+                if (dbHelper.deleteAlbumOnly(album.id)) {
                     loadArtistAlbums()
                     loadArtistSongs()
                     Toast.makeText(this, "Đã xóa Album và các bài hát liên quan", Toast.LENGTH_SHORT).show()

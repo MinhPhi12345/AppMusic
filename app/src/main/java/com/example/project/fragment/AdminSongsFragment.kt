@@ -276,7 +276,7 @@ class AdminSongsFragment : Fragment() {
     }
 
     private fun loadSongs() {
-        allSongs = db.getAllSongs()
+        allSongs = db.getAllSongsForAdmin()
 
         adapter.submitList(allSongs)
 

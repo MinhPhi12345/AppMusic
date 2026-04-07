@@ -69,9 +69,9 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:backgroundTint="#2A1E40"
+            android:backgroundTint="#7A5CFF"
             android:text="Lời bài hát"
-            android:textColor="#AAAAAA" />
+            android:textColor="#FFFFFF" />
     </LinearLayout>
 
     <androidx.viewpager2.widget.ViewPager2

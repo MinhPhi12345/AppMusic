@@ -1,16 +1,19 @@
 package com.example.project.fragment
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.project.R
 import com.example.project.activity.MainActivity
 import com.example.project.adapter.SongAdapter
 import com.example.project.adapter.SuggestedPlaylistAdapter
+import com.example.project.adapter.HomeAlbumAdapter
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.databinding.FragmentFavoriteBinding
 import com.example.project.model.Playlist
@@ -25,6 +28,7 @@ class FavoriteFragment : Fragment() {
     private lateinit var sessionManager: SessionManager
     private lateinit var songAdapter: SongAdapter
     private lateinit var playlistAdapter: SuggestedPlaylistAdapter
+    private lateinit var albumAdapter: HomeAlbumAdapter
 
     private var currentUserId: Int = -1
 
@@ -40,7 +44,6 @@ class FavoriteFragment : Fragment() {
         dbHelper = SongDatabaseHelper(requireContext())
         sessionManager = SessionManager(requireContext())
 
-        // Lấy ID từ SessionManager để đảm bảo đồng bộ với MainActivity
         currentUserId = sessionManager.getUserId()
 
         setupRecyclerViews()
@@ -50,7 +53,6 @@ class FavoriteFragment : Fragment() {
         super.onResume()
         refreshData()
 
-        // Đồng bộ màu tím cho bài đang phát
         MainActivity.currentPlayingSong?.let { song ->
             if (::songAdapter.isInitialized) {
                 songAdapter.setPlayingSongId(song.id)
@@ -59,11 +61,16 @@ class FavoriteFragment : Fragment() {
     }
 
     private fun setupRecyclerViews() {
+        // 1. Bài hát
         songAdapter = SongAdapter(
             isPlaylistView = true,
             onSongClick = { song ->
                 val currentSongs = songAdapter.currentList
                 MainActivity.instance?.playSong(song, currentSongs)
+            },
+            // ĐÃ THÊM: Gọi menu khi bấm nút 3 chấm
+            onMoreClick = { song, anchorView ->
+                showSongMenu(song, anchorView)
             }
         )
         binding.recyclerFavoriteSongs.apply {
@@ -71,6 +78,7 @@ class FavoriteFragment : Fragment() {
             adapter = songAdapter
         }
 
+        // 2. Playlist
         playlistAdapter = SuggestedPlaylistAdapter(
             playlists = emptyList(),
             onClick = { playlist -> openPlaylistDetail(playlist) }
@@ -79,43 +87,97 @@ class FavoriteFragment : Fragment() {
             layoutManager = GridLayoutManager(requireContext(), 2)
             adapter = playlistAdapter
         }
+
+        // 3. Album
+        albumAdapter = HomeAlbumAdapter(
+            list = emptyList(),
+            dbHelper = dbHelper,
+            onClick = { album -> openAlbumDetail(album) }
+        )
+        binding.recyclerFavoriteAlbums.apply {
+            layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+            adapter = albumAdapter
+        }
     }
 
-    // Hàm đổi màu chữ khi MainActivity phát nhạc
+    // --- HÀM TẠO MENU 3 CHẤM CHO BÀI HÁT YÊU THÍCH ---
+    private fun showSongMenu(song: com.example.project.model.Song, anchor: View) {
+        val popup = PopupMenu(requireContext(), anchor)
+
+        popup.menu.add("Thêm vào danh sách phát")
+        popup.menu.add(if (song.isFavorite) "Xóa khỏi yêu thích" else "Thêm vào yêu thích")
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.title) {
+                "Thêm vào danh sách phát" -> {
+                    Toast.makeText(requireContext(), "Chức năng đang phát triển", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                "Thêm vào yêu thích", "Xóa khỏi yêu thích" -> {
+                    // Cập nhật Database
+                    dbHelper.toggleFavorite(song.id, !song.isFavorite)
+
+                    // Gọi hàm refreshData để load lại danh sách (Bài hát sẽ biến mất khỏi tab này)
+                    refreshData()
+
+                    val msg = if (!song.isFavorite) "Đã thêm vào yêu thích" else "Đã xóa khỏi yêu thích"
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
     fun updatePlayingSong(songId: Long) {
         if (::songAdapter.isInitialized) {
             songAdapter.setPlayingSongId(songId)
-            // Ép RecyclerView cập nhật lại ngay lập tức
             binding.recyclerFavoriteSongs.post { songAdapter.notifyDataSetChanged() }
         }
     }
 
     private fun refreshData() {
-        // 1. Load bài hát yêu thích (Hàm này bạn đã viết chuẩn nên nó vẫn hiện)
         val songs = dbHelper.getFavoriteSongs()
         songAdapter.submitList(songs)
 
-        // 2. Load playlist yêu thích (Hàm SQL đã được nới lỏng ở trên)
         val playlists = dbHelper.getFavoritePlaylists(currentUserId)
-
-        // Cập nhật adapter và ép vẽ lại giao diện
         playlistAdapter.updateData(playlists)
 
-        // Xử lý hiển thị thông báo khi không có dữ liệu
+        val albums = dbHelper.getFavoriteAlbums()
+        albumAdapter.updateData(albums)
+
         binding.txtNoFavoriteSongs.visibility = if (songs.isEmpty()) View.VISIBLE else View.GONE
         binding.txtNoFavoritePlaylists.visibility = if (playlists.isEmpty()) View.VISIBLE else View.GONE
-
-        Log.d("FAVORITE_CHECK", "Số lượng playlist tìm thấy: ${playlists.size}")
+        binding.txtNoFavoriteAlbums.visibility = if (albums.isEmpty()) View.VISIBLE else View.GONE
     }
 
+    // Mở Playlist (Bình thường)
     private fun openPlaylistDetail(playlist: Playlist) {
-        // Dùng luôn instance của MainActivity cho đồng bộ
         MainActivity.instance?.openPlaylistDetail(
             playlist.id,
             playlist.name,
             (playlist.type == 0),
             playlist.coverPath
         )
+    }
+
+    // Mở Album (Bắt buộc phải gán is_album = true)
+    private fun openAlbumDetail(album: Playlist) {
+        val fragment = PlaylistDetailFragment().apply {
+            arguments = Bundle().apply {
+                putLong("playlist_id", album.id)
+                putString("playlist_name", album.name)
+                putString("playlist_cover_path", album.coverPath)
+                putBoolean("is_album", true) // Báo cho màn hình biết đây là Album
+            }
+        }
+
+        // Dùng supportFragmentManager của Activity tổng để tránh lỗi No View Found
+        requireActivity().supportFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, fragment)
+            .addToBackStack(null)
+            .commit()
     }
 
     override fun onDestroyView() {

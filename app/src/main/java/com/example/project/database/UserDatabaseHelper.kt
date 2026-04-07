@@ -255,4 +255,48 @@ class UserDatabaseHelper(context: Context) :
 
         return isSuccess
     }
+
+    // --- CÁC HÀM CẬP NHẬT CHO PROFILE CÁ NHÂN ---
+
+    fun updateUsername(userId: Int, newName: String): Boolean {
+        val db = this.writableDatabase
+        val values = ContentValues().apply { put("username", newName) }
+        return try {
+            db.update("users", values, "id = ?", arrayOf(userId.toString())) > 0
+        } catch (e: Exception) { false } // Bắt lỗi nếu tên bị trùng (UNIQUE)
+    }
+
+    fun updateContact(userId: Int, newEmail: String, newPhone: String): Boolean {
+        val db = this.writableDatabase
+        val values = ContentValues().apply {
+            put("email", newEmail)
+            put("phone", newPhone)
+        }
+        return try {
+            db.update("users", values, "id = ?", arrayOf(userId.toString())) > 0
+        } catch (e: Exception) { false } // Bắt lỗi nếu SĐT/Email bị trùng
+    }
+
+    fun updatePassword(userId: Int, oldPass: String, newPass: String): Boolean {
+        val db = this.writableDatabase
+        // 1. Kiểm tra mật khẩu cũ có đúng không
+        val cursor = db.rawQuery("SELECT id FROM users WHERE id = ? AND password = ?", arrayOf(userId.toString(), oldPass))
+        if (cursor.count > 0) {
+            cursor.close()
+            // 2. Cập nhật mật khẩu mới
+            val values = ContentValues().apply { put("password", newPass) }
+            return db.update("users", values, "id = ?", arrayOf(userId.toString())) > 0
+        }
+        cursor.close()
+        return false // Sai mật khẩu cũ
+    }
+
+    // Đổi Role (Quyền) của người dùng
+    fun updateUserRole(userId: Int, newRole: String): Boolean {
+        val db = this.writableDatabase
+        val values = android.content.ContentValues().apply {
+            put("role", newRole)
+        }
+        return db.update("users", values, "id = ?", arrayOf(userId.toString())) > 0
+    }
 }

@@ -1,27 +1,30 @@
 package com.example.project.fragment
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.project.R
+import com.example.project.activity.ProfileActivity
 import com.example.project.adapter.AdminArtistAdapter
 import com.example.project.database.SongDatabaseHelper
-import com.example.project.model.Artist
+import com.example.project.database.UserDatabaseHelper
 
 class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: AdminArtistAdapter
     private lateinit var dbHelper: SongDatabaseHelper
+    private lateinit var userDb: UserDatabaseHelper
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         dbHelper = SongDatabaseHelper(requireContext())
+        userDb = UserDatabaseHelper(requireContext())
         recyclerView = view.findViewById(R.id.rcvAdminArtist)
 
         setupRecyclerView()
@@ -30,18 +33,47 @@ class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
     private fun setupRecyclerView() {
         adapter = AdminArtistAdapter(
             list = mutableListOf(),
-            onEditClick = { artist ->
-                openEditArtistDialog(artist)
-            },
-            onDeleteClick = { artist ->
-                showConfirmDeleteDialog(artist)
+            onItemClick = { artist ->
+                // Kiểm tra xem nghệ sĩ này có ID tài khoản liên kết không
+                if (artist.userId != null && artist.userId > 0) {
+                    val intent = Intent(requireContext(), ProfileActivity::class.java)
+                    // Gửi ID của nghệ sĩ sang màn hình Profile
+                    intent.putExtra("TARGET_USER_ID", artist.userId)
+                    startActivity(intent)
+                } else {
+                    Toast.makeText(requireContext(), "Lỗi: Nghệ sĩ này không có tài khoản liên kết!", Toast.LENGTH_SHORT).show()
+                }
             }
         )
 
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.adapter = adapter
 
+        syncArtistsWithUsers()
         displayArtists()
+    }
+
+    // ĐỒNG BỘ 2 CHIỀU THÔNG MINH
+    private fun syncArtistsWithUsers() {
+        val allUsers = userDb.getAllUsers()
+        val artistsFromUsers = allUsers.filter { it.role.lowercase() == "artist" }
+        val currentArtists = dbHelper.getAllArtists()
+
+        // 1. Thêm mới những người vừa lên chức Artist
+        for (user in artistsFromUsers) {
+            if (currentArtists.none { it.userId == user.id }) {
+                dbHelper.insertArtist(user.id, user.username, user.avatarPath)
+            }
+        }
+
+        // 2. Xóa đi những người bị giáng chức (Không còn role Artist bên UserDB nữa)
+        for (artist in currentArtists) {
+            // Kiểm tra xem User ID tương ứng có còn tồn tại và còn là Artist không
+            val user = allUsers.find { it.id == artist.userId }
+            if (user == null || user.role.lowercase() != "artist") {
+                dbHelper.deleteArtist(artist.id) // Xóa khỏi danh sách Nghệ sĩ
+            }
+        }
     }
 
     fun displayArtists() {
@@ -59,44 +91,14 @@ class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
         }
     }
 
-    private fun showConfirmDeleteDialog(artist: Artist) {
-        AlertDialog.Builder(requireContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Xóa nghệ sĩ")
-            .setMessage("Bạn có chắc chắn muốn xóa nghệ sĩ '${artist.name}'?")
-            .setPositiveButton("Xóa") { _, _ ->
-                // ĐÃ SỬA: Xóa bằng artist.id thay vì artist.name
-                if (dbHelper.deleteArtist(artist.id)) {
-                    Toast.makeText(requireContext(), "Đã xóa thành công", Toast.LENGTH_SHORT).show()
-                    displayArtists()
-                } else {
-                    Toast.makeText(requireContext(), "Có lỗi xảy ra khi xóa", Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton("Hủy", null)
-            .show()
-    }
-
-    private fun openEditArtistDialog(artist: Artist) {
-        Toast.makeText(requireContext(), "Đang mở sửa cho: ${artist.name}", Toast.LENGTH_SHORT).show()
-        // Tại đây bạn có thể gọi dialog sửa sau này
-    }
-
     override fun onResume() {
         super.onResume()
+        syncArtistsWithUsers()
         displayArtists()
     }
 
     fun filterArtists(query: String) {
         if (!::adapter.isInitialized) return
-
-        val fullList = dbHelper.getAllArtists()
-        val filteredList = if (query.isEmpty()) {
-            fullList
-        } else {
-            fullList.filter {
-                it.name.contains(query, ignoreCase = true)
-            }
-        }
-        adapter.updateData(filteredList)
+        adapter.filter(query)
     }
 }

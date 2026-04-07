@@ -6,259 +6,233 @@
     android:orientation="vertical"
     android:background="?android:attr/windowBackground">
 
-    <!-- Header -->
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="16dp">
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="12dp">
 
         <ImageButton
             android:id="@+id/btnBack"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_back"
+            android:src="@drawable/ic_arrow_back"
             app:tint="?android:attr/textColorPrimary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
+            android:layout_marginStart="16dp"
             android:text="Hồ sơ cá nhân"
-            android:textSize="20sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="?android:attr/textColorPrimary"/>
-    </RelativeLayout>
+    </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:padding="24dp"
             android:gravity="center_horizontal">
 
-            <!-- Avatar -->
             <RelativeLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="16dp">
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="24dp">
 
-                <androidx.cardview.widget.CardView
-                    android:id="@+id/cardAvatar"
-                    android:layout_width="150dp"
-                    android:layout_height="150dp"
-                    app:cardCornerRadius="75dp"
-                    app:cardElevation="4dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
-                    <ImageView
-                        android:id="@+id/imgProfileAvatar"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_avatar"
-                        android:scaleType="centerCrop" />
-                </androidx.cardview.widget.CardView>
+                <View
+                    android:layout_width="156dp"
+                    android:layout_height="156dp"
+                    android:layout_centerInParent="true"
+                    android:background="@drawable/bg_circle_button"
+                    android:backgroundTint="#207C4DFF" />
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/imgProfileAvatar"
+                    android:layout_width="140dp"
+                    android:layout_height="140dp"
+                    android:layout_centerInParent="true"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_default_avatar"
+                    app:shapeAppearanceOverlay="@style/CircleImageView"
+                    android:background="?attr/colorSurfaceVariant"/>
 
                 <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_alignBottom="@id/cardAvatar"
-                    android:layout_alignEnd="@id/cardAvatar"
-                    android:layout_marginEnd="4dp"
-                    android:layout_marginBottom="4dp"
+                    android:id="@+id/cardAvatar"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_alignBottom="@id/imgProfileAvatar"
+                    android:layout_alignEnd="@id/imgProfileAvatar"
+                    android:layout_marginBottom="5dp"
                     android:background="@drawable/bg_circle_button"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_edit"
-                    app:tint="@color/white" />
+                    android:backgroundTint="#7C4DFF"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_camera"
+                    app:tint="@color/white"
+                    android:elevation="4dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackgroundBorderless"/>
             </RelativeLayout>
 
-            <TextView
-                android:id="@+id/tvProfileName"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tên người dùng"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:textColor="?android:attr/textColorPrimary"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tvProfileName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Đang tải..."
+                    android:textSize="26sp"
+                    android:textStyle="bold"
+                    android:textColor="?android:attr/textColorPrimary"/>
+
+                <ImageButton
+                    android:id="@+id/btnEditName"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_edit"
+                    app:tint="?android:attr/textColorSecondary"
+                    android:padding="6dp"/>
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvProfileRole"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Thành viên"
-                android:textSize="14sp"
+                android:text="THÀNH VIÊN"
+                android:textSize="12sp"
                 android:textColor="#7C4DFF"
-                android:layout_marginTop="4dp"
-                android:textAllCaps="true"
-                android:textStyle="bold"/>
+                android:background="#207C4DFF"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="6dp"
+                android:textStyle="bold"
+                android:layout_marginBottom="32dp"/>
 
-            <!-- Statistics Grid -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="32dp"
-                android:weightSum="3">
-
-                <LinearLayout
-                    android:id="@+id/layoutFavoriteSongs"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:padding="8dp"
-                    android:gravity="center">
-                    <TextView
-                        android:id="@+id/tvCountFavoriteSongs"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="?android:attr/textColorPrimary"/>
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center">
-                        <TextView
-                            android:id="@+id/tvLabelSongs"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Bài hát"
-                            android:textSize="12sp"
-                            android:textColor="?android:attr/textColorSecondary"/>
-                        <ImageView
-                            android:id="@+id/imgHeartSongs"
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:layout_marginStart="2dp"
-                            android:src="@drawable/ic_favorite"
-                            android:visibility="gone"
-                            app:tint="@color/purple_primary"/>
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/layoutFavoritePlaylists"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:padding="8dp"
-                    android:gravity="center">
-                    <TextView
-                        android:id="@+id/tvCountFavoritePlaylists"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="?android:attr/textColorPrimary"/>
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center">
-                        <TextView
-                            android:id="@+id/tvLabelPlaylists"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Playlist"
-                            android:textSize="12sp"
-                            android:textColor="?android:attr/textColorSecondary"/>
-                        <ImageView
-                            android:id="@+id/imgHeartPlaylists"
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:layout_marginStart="2dp"
-                            android:src="@drawable/ic_favorite"
-                            android:visibility="gone"
-                            app:tint="@color/purple_primary"/>
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/layoutRecent"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:padding="8dp"
-                    android:gravity="center">
-                    <TextView
-                        android:id="@+id/tvCountRecentlyPlayed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="?android:attr/textColorPrimary"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Gần đây"
-                        android:textSize="12sp"
-                        android:textColor="?android:attr/textColorSecondary"/>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Join Date Info -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
+                app:cardElevation="0dp"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
-                android:layout_marginTop="32dp">
+                android:layout_marginBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:padding="20dp"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:padding="16dp">
+
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_history"
-                        app:tint="?android:attr/textColorSecondary"/>
+                        android:id="@+id/imgContactIcon"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_email"
+                        app:tint="#7C4DFF" />
+
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:layout_marginStart="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Tài khoản đăng nhập"
+                            android:textSize="13sp"
+                            android:textColor="?android:attr/textColorSecondary"/>
+
+                        <TextView
+                            android:id="@+id/tvProfileContact"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Chưa cập nhật"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:textColor="?android:attr/textColorPrimary"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_history"
+                        app:tint="#4CAF50" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginStart="16dp">
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Ngày tham gia"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="?android:attr/textColorSecondary"/>
+
                         <TextView
                             android:id="@+id/tvProfileJoinedDate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="..."
                             android:textSize="16sp"
+                            android:textStyle="bold"
                             android:textColor="?android:attr/textColorPrimary"/>
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChangePassword"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="24dp"
+                android:text="Đổi mật khẩu bảo mật"
+                app:icon="@drawable/ic_lock"
+                app:cornerRadius="16dp"
+                android:textColor="?android:attr/textColorPrimary"
+                app:iconTint="?android:attr/textColorPrimary"
+                app:strokeColor="?attr/colorOutline"
+                app:strokeWidth="1dp"/>
 
         </LinearLayout>
     </ScrollView>

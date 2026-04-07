@@ -16,6 +16,7 @@ import com.example.project.activity.MainActivity
 import com.example.project.adapter.SongAdapter
 import com.example.project.adapter.ArtistAdapter
 import com.example.project.adapter.BannerPlaylistAdapter
+import com.example.project.adapter.HomeAlbumAdapter // Import Adapter mới
 import com.example.project.database.SongDatabaseHelper
 import com.example.project.model.Song
 import com.google.android.material.tabs.TabLayout
@@ -27,6 +28,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private lateinit var artistAdapter: ArtistAdapter
     private lateinit var favoriteSongAdapter: SongAdapter
     private lateinit var recentAdapter: SongAdapter
+    private lateinit var homeAlbumAdapter: HomeAlbumAdapter // Cập nhật class adapter ở đây
     private lateinit var dbHelper: SongDatabaseHelper
 
     private lateinit var viewPagerBanner: ViewPager2
@@ -80,6 +82,33 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         recyclerArtists.adapter = artistAdapter
 
+        // --- CẬP NHẬT: 2.5 Albums với Giao diện Hiện đại ---
+        val recyclerAlbums = view.findViewById<RecyclerView>(R.id.recyclerAlbums)
+        recyclerAlbums.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+
+        homeAlbumAdapter = HomeAlbumAdapter(mutableListOf(), dbHelper) { album ->
+
+            // THAY VÌ GỌI MainActivity.openPlaylistDetail, CHÚNG TA TỰ MỞ KÈM CỜ IS_ALBUM
+            val fragment = PlaylistDetailFragment().apply {
+                arguments = Bundle().apply {
+                    putLong("playlist_id", album.id)
+                    putString("playlist_name", album.name)
+                    putString("playlist_cover_path", album.coverPath)
+                    // QUAN TRỌNG NHẤT LÀ DÒNG DƯỚI ĐÂY: Báo cho màn hình biết đây là Album!
+                    putBoolean("is_album", true)
+                }
+            }
+
+            // Mở màn hình (Thay R.id.fragment_container bằng ID container chứa fragment trong MainActivity của bạn nếu khác)
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.fragment_container, fragment)
+                .addToBackStack(null)
+                .commit()
+        }
+        recyclerAlbums.adapter = homeAlbumAdapter
+        recyclerAlbums.adapter = homeAlbumAdapter
+        // --- KẾT THÚC CẬP NHẬT ---
+
         // 3. Favorites
         val recyclerFavorites = view.findViewById<RecyclerView>(R.id.recyclerFavorites)
         recyclerFavorites.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
@@ -111,7 +140,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val popup = PopupMenu(requireContext(), anchor)
         popup.menu.add("Thêm vào danh sách phát")
         popup.menu.add(if (song.isFavorite) "Xóa khỏi yêu thích" else "Thêm vào yêu thích")
-        
+
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
                 "Thêm vào danh sách phát" -> {
@@ -129,7 +158,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         popup.show()
     }
 
-    // Hàm bổ trợ để lưu bài hát vào danh sách nghe gần đây và cập nhật UI ngay lập tức
     private fun saveToRecent(songId: Long) {
         if (currentUserId != -1) {
             dbHelper.insertRecentlyPlayed(songId, currentUserId)
@@ -140,6 +168,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private fun loadData() {
         songAdapter.submitList(dbHelper.getAllSongs())
         artistAdapter.updateList(dbHelper.getAllArtists())
+
+        // Load Album nổi bật (Lọc các album được công khai)
+        val publicAlbums = dbHelper.getAllAlbums().filter { it.type == 1 }
+        homeAlbumAdapter.updateData(publicAlbums)
 
         updateFavoriteSongsUI()
         updateRecentSongsUI()
@@ -204,6 +236,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         updateFavoriteSongsUI()
         updateRecentSongsUI()
+
+        // Cập nhật lại danh sách album khi quay lại
+        val publicAlbums = dbHelper.getAllAlbums().filter { it.type == 1 }
+        if (::homeAlbumAdapter.isInitialized) homeAlbumAdapter.updateData(publicAlbums)
     }
 
     override fun onPause() {

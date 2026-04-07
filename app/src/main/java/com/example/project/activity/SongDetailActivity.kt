@@ -45,6 +45,10 @@ class SongDetailActivity : AppCompatActivity() {
     private lateinit var btnNext: ImageView
     private lateinit var btnPrev: ImageView
 
+    // ĐÃ THÊM: Ánh xạ nút Shuffle và Repeat
+    private lateinit var btnShuffle: ImageView
+    private lateinit var btnRepeat: ImageView
+
     private lateinit var viewPagerDetail: ViewPager2
     private lateinit var pagerAdapter: SongDetailPagerAdapter
 
@@ -54,8 +58,20 @@ class SongDetailActivity : AppCompatActivity() {
     private var currentSongId: Long = -1
     private var isFavorite: Boolean = false
 
-    private var currentSongList: List<Song> = listOf()
+    // Quản lý danh sách phát
+    private var originalSongList: List<Song> = listOf() // Danh sách gốc
+    private var currentSongList: List<Song> = listOf()  // Danh sách đang phát (có thể bị xáo trộn)
     private var currentIndex: Int = -1
+
+    // Trạng thái phát nhạc
+    private var isShuffleEnabled: Boolean = false
+    private var repeatMode: Int = REPEAT_ALL // 0: Lặp tất cả, 1: Lặp 1 bài, 2: Tắt lặp
+
+    companion object {
+        const val REPEAT_ALL = 0
+        const val REPEAT_ONE = 1
+        const val REPEAT_OFF = 2
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private var sleepTimerHandler = Handler(Looper.getMainLooper())
@@ -89,8 +105,15 @@ class SongDetailActivity : AppCompatActivity() {
         viewPagerDetail.offscreenPageLimit = 1
 
         currentSongId = intent.getLongExtra("id", -1)
-        currentSongList = MainActivity.currentSongList
+
+        // Lưu lại danh sách gốc để dùng khi tắt Shuffle
+        originalSongList = MainActivity.currentSongList
+        currentSongList = originalSongList
         currentIndex = currentSongList.indexOfFirst { it.id == currentSongId }
+
+        // Mặc định load trạng thái từ UI
+        updateShuffleIcon()
+        updateRepeatIcon()
 
         displaySongInfo()
         mediaPlayer = MainActivity.mediaPlayer
@@ -113,6 +136,10 @@ class SongDetailActivity : AppCompatActivity() {
         btnNext = findViewById(R.id.btnNext)
         btnPrev = findViewById(R.id.btnPrev)
         viewPagerDetail = findViewById(R.id.viewPagerDetail)
+
+        // Khởi tạo view cho 2 nút mới
+        btnShuffle = findViewById(R.id.btnShuffle)
+        btnRepeat = findViewById(R.id.btnRepeat)
     }
 
     private fun setupViewPager() {
@@ -163,7 +190,11 @@ class SongDetailActivity : AppCompatActivity() {
                 }
 
                 handler.post(updateRunnable)
-                it.setOnCompletionListener { playNextSong() }
+
+                //Xử lý sự kiện khi bài hát kết thúc dựa vào Repeat Mode
+                it.setOnCompletionListener {
+                    handleSongCompletion()
+                }
             } catch (e: Exception) {}
         }
     }
@@ -194,6 +225,40 @@ class SongDetailActivity : AppCompatActivity() {
 
         btnMore.setOnClickListener { showMoreOptions() }
 
+        // --- XỬ LÝ NÚT SHUFFLE ---
+        btnShuffle.setOnClickListener {
+            isShuffleEnabled = !isShuffleEnabled
+            if (isShuffleEnabled) {
+                // Kích hoạt Shuffle: Xáo trộn danh sách nhưng giữ nguyên bài đang phát ở vị trí hiện tại
+                val currentSong = currentSongList[currentIndex]
+                val shuffledList = originalSongList.toMutableList()
+                shuffledList.remove(currentSong)
+                shuffledList.shuffle()
+
+                currentSongList = listOf(currentSong) + shuffledList
+                currentIndex = 0 // Bài đang phát chuyển lên vị trí đầu
+                Toast.makeText(this, "Bật phát ngẫu nhiên", Toast.LENGTH_SHORT).show()
+            } else {
+                // Tắt Shuffle: Quay về danh sách gốc, tìm lại vị trí bài đang phát
+                val currentSong = currentSongList[currentIndex]
+                currentSongList = originalSongList
+                currentIndex = currentSongList.indexOfFirst { it.id == currentSong.id }
+                Toast.makeText(this, "Tắt phát ngẫu nhiên", Toast.LENGTH_SHORT).show()
+            }
+            updateShuffleIcon()
+        }
+
+        // --- XỬ LÝ NÚT REPEAT ---
+        btnRepeat.setOnClickListener {
+            repeatMode = (repeatMode + 1) % 3
+            updateRepeatIcon()
+            when (repeatMode) {
+                REPEAT_ALL -> Toast.makeText(this, "Lặp lại toàn bộ danh sách", Toast.LENGTH_SHORT).show()
+                REPEAT_ONE -> Toast.makeText(this, "Lặp lại bài hát này", Toast.LENGTH_SHORT).show()
+                REPEAT_OFF -> Toast.makeText(this, "Tắt lặp lại", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(p0: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
@@ -220,15 +285,15 @@ class SongDetailActivity : AppCompatActivity() {
     private fun showMoreOptions() {
         val bottomSheetDialog = BottomSheetDialog(this, R.style.CustomBottomSheetDialog)
         val view = layoutInflater.inflate(R.layout.layout_song_options_bottom_sheet, null)
-        
+
         val currentSong = currentSongList[currentIndex]
         val imgSong = view.findViewById<ImageView>(R.id.imgSongDetail)
         val tvSongName = view.findViewById<TextView>(R.id.tvSongNameDetail)
         val tvArtistName = view.findViewById<TextView>(R.id.tvArtistDetail)
-        
+
         tvSongName.text = currentSong.title
         tvArtistName.text = currentSong.artist
-        
+
         val coverSource: Any = if (!currentSong.coverPath.isNullOrEmpty()) {
             val file = File(currentSong.coverPath)
             if (file.exists()) file else R.drawable.ic_music
@@ -241,15 +306,15 @@ class SongDetailActivity : AppCompatActivity() {
             .placeholder(R.drawable.ic_music)
             .centerCrop()
             .into(imgSong)
-        
+
         val btnAddToPlaylist = view.findViewById<LinearLayout>(R.id.btnAddToPlaylist)
         val btnToggleFavorite = view.findViewById<LinearLayout>(R.id.btnToggleFavorite)
         val btnSleepTimer = view.findViewById<LinearLayout>(R.id.btnSleepTimer)
         val btnShare = view.findViewById<LinearLayout>(R.id.btnShare)
-        
+
         val imgFav = view.findViewById<ImageView>(R.id.imgFavoriteOption)
         val tvFav = view.findViewById<TextView>(R.id.tvFavoriteOption)
-        
+
         if (isFavorite) {
             imgFav.setImageResource(R.drawable.ic_favorite)
             tvFav.text = "Xóa khỏi yêu thích"
@@ -311,7 +376,7 @@ class SongDetailActivity : AppCompatActivity() {
                 name.text = playlist.name
                 count.text = "${playlist.songCount} bài hát"
                 name.setTextColor(Color.WHITE)
-                
+
                 // Định dạng thời gian thực: Ngày và Giờ
                 val sdf = SimpleDateFormat("HH:mm dd/MM", Locale.getDefault())
                 createdAt?.text = sdf.format(Date(playlist.createdAt))
@@ -346,47 +411,47 @@ class SongDetailActivity : AppCompatActivity() {
         val dialog = Dialog(this)
         val view = layoutInflater.inflate(R.layout.dialog_sleep_timer, null)
         dialog.setContentView(view)
-        
+
         val timePicker = view.findViewById<TimePicker>(R.id.timePicker)
         val btnCancel = view.findViewById<Button>(R.id.btnCancel)
         val btnSet = view.findViewById<Button>(R.id.btnSetTimer)
-        
+
         timePicker.setIs24HourView(true)
-        
+
         btnCancel.setOnClickListener { dialog.dismiss() }
-        
+
         btnSet.setOnClickListener {
             val targetHour = timePicker.hour
             val targetMinute = timePicker.minute
-            
+
             val calendar = Calendar.getInstance()
             val nowMillis = calendar.timeInMillis
-            
+
             calendar.set(Calendar.HOUR_OF_DAY, targetHour)
             calendar.set(Calendar.MINUTE, targetMinute)
             calendar.set(Calendar.SECOND, 0)
             calendar.set(Calendar.MILLISECOND, 0)
-            
+
             if (calendar.timeInMillis <= nowMillis) {
                 calendar.add(Calendar.DAY_OF_YEAR, 1)
             }
-            
+
             val diffMillis = calendar.timeInMillis - nowMillis
-            
+
             startSleepTimer(diffMillis)
-            
+
             val displayHour = if (targetHour < 10) "0$targetHour" else "$targetHour"
             val displayMinute = if (targetMinute < 10) "0$targetMinute" else "$targetMinute"
             Toast.makeText(this, "Hẹn giờ: Nhạc sẽ tắt vào lúc $displayHour:$displayMinute", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
-        
+
         dialog.show()
     }
 
     private fun startSleepTimer(millis: Long) {
         sleepTimerRunnable?.let { sleepTimerHandler.removeCallbacks(it) }
-        
+
         sleepTimerRunnable = Runnable {
             MainActivity.mediaPlayer?.let {
                 if (it.isPlaying) {
@@ -399,7 +464,7 @@ class SongDetailActivity : AppCompatActivity() {
                 }
             }
         }
-        
+
         sleepTimerHandler.postDelayed(sleepTimerRunnable!!, millis)
     }
 
@@ -420,12 +485,43 @@ class SongDetailActivity : AppCompatActivity() {
         btnTabLyrics.setBackgroundColor(if (isCoverSelected) colorNotSelected else colorSelected)
     }
 
+    private fun handleSongCompletion() {
+        when (repeatMode) {
+            REPEAT_ONE -> {
+                // Lặp 1 bài: Phát lại đúng bài hiện tại
+                startNewSong()
+            }
+            REPEAT_ALL -> {
+                // Lặp danh sách: Chuyển bài tiếp theo
+                playNextSong()
+            }
+            REPEAT_OFF -> {
+                // Tắt lặp: Nếu là bài cuối cùng thì dừng nhạc, ngược lại chuyển bài
+                if (currentIndex == currentSongList.size - 1) {
+                    mediaPlayer?.seekTo(0)
+                    mediaPlayer?.pause()
+                    updatePlayPauseIcon()
+                    pagerAdapter.coverFragment.pauseRotate()
+                } else {
+                    playNextSong()
+                }
+            }
+        }
+    }
+
     private fun playNextSong() {
+        if (currentSongList.isEmpty()) return
         currentIndex = (currentIndex + 1) % currentSongList.size
         startNewSong()
     }
 
     private fun playPreviousSong() {
+        if (currentSongList.isEmpty()) return
+        // Nếu bài hát đã phát được hơn 3 giây, nút Prev sẽ phát lại từ đầu thay vì lùi bài
+        if ((mediaPlayer?.currentPosition ?: 0) > 3000) {
+            mediaPlayer?.seekTo(0)
+            return
+        }
         currentIndex = if (currentIndex <= 0) currentSongList.size - 1 else currentIndex - 1
         startNewSong()
     }
@@ -435,7 +531,9 @@ class SongDetailActivity : AppCompatActivity() {
         pagerAdapter.lyricsFragment.updateLyrics("")
 
         val nextSong = currentSongList[currentIndex]
-        (MainActivity.instance as? MainActivity)?.playSong(nextSong)
+
+        // Truyền luôn danh sách hiện tại (đã trộn hoặc chưa) sang MainActivity
+        (MainActivity.instance as? MainActivity)?.playSong(nextSong, currentSongList)
 
         displaySongInfo()
         pagerAdapter.coverFragment.resetRotate()
@@ -444,6 +542,35 @@ class SongDetailActivity : AppCompatActivity() {
             mediaPlayer = MainActivity.mediaPlayer
             setupMediaPlayerUI()
         }, 600)
+    }
+
+    private fun updateShuffleIcon() {
+        // Nếu bật Shuffle: Icon đổi màu tím, Nếu tắt: Icon mờ đi
+        val color = if (isShuffleEnabled) Color.parseColor("#7A5CFF") else Color.parseColor("#888888")
+        btnShuffle.setColorFilter(color)
+    }
+
+    private fun updateRepeatIcon() {
+        when (repeatMode) {
+            REPEAT_ALL -> {
+                // Lặp tất cả: Icon sáng màu tím
+                btnRepeat.setImageResource(R.drawable.ic_repeat)
+                btnRepeat.setColorFilter(Color.parseColor("#7A5CFF"))
+                btnRepeat.alpha = 1.0f
+            }
+            REPEAT_ONE -> {
+                // Lặp 1 bài: Icon sáng màu tím, có số 1
+                btnRepeat.setImageResource(R.drawable.ic_repeat_one)
+                btnRepeat.setColorFilter(Color.parseColor("#7A5CFF"))
+                btnRepeat.alpha = 1.0f
+            }
+            REPEAT_OFF -> {
+                // Tắt lặp: Icon mờ
+                btnRepeat.setImageResource(R.drawable.ic_repeat)
+                btnRepeat.setColorFilter(Color.parseColor("#888888"))
+                btnRepeat.alpha = 0.5f
+            }
+        }
     }
 
     private fun updateFavoriteIcon() {

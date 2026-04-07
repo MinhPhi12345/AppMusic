@@ -1,7 +1,6 @@
 package com.example.project.fragment
 
 import android.app.AlertDialog
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
@@ -45,6 +44,9 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
     private var isFavorite: Boolean = false
     private var isAlbum: Boolean = false
 
+    // ĐÃ THÊM: Biến kiểm tra xem có phải Artist đang mở từ Studio không
+    private var isManageMode: Boolean = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -75,8 +77,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
             isPlaylistView = true,
             onSongClick = { song ->
                 val currentSongs = songAdapter.currentList
-
-                // ĐÃ SỬA: Dùng Instance toàn cục thay vì requireActivity()
                 val mainApp = com.example.project.activity.MainActivity.instance
                 if (mainApp != null) {
                     mainApp.playSong(song, currentSongs)
@@ -114,15 +114,24 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         updateActionButton()
 
         btnAction.setOnClickListener {
-            if (isUserPlaylist || isAlbum) {
+            // ĐÃ SỬA: Nếu là Playlist của User HOẶC đang ở chế độ Quản lý Studio -> Mở thêm bài
+            if ((isUserPlaylist && !isAlbum) || isManageMode) {
                 openAddSongScreen()
             } else {
+                // Ngược lại (User xem Album/Playlist gợi ý) -> Chức năng thả tim
                 isFavorite = !isFavorite
-                dbHelper.toggleFavoritePlaylist(playlistId, isFavorite)
+
+                if (isAlbum) {
+                    dbHelper.toggleFavoriteAlbum(playlistId, isFavorite)
+                    val msg = if (isFavorite) "Đã thêm Album vào yêu thích" else "Đã xóa Album khỏi yêu thích"
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                } else {
+                    dbHelper.toggleFavoritePlaylist(playlistId, isFavorite)
+                    val msg = if (isFavorite) "Đã thêm Playlist vào yêu thích" else "Đã xóa Playlist khỏi yêu thích"
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                }
+
                 updateFavoriteIcon()
-                
-                val msg = if (isFavorite) "Đã thêm vào yêu thích" else "Đã xóa khỏi yêu thích"
-                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -131,8 +140,10 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         val popup = PopupMenu(requireContext(), anchor)
         popup.menuInflater.inflate(R.menu.menu_playlist_detail, popup.menu)
 
-        popup.menu.findItem(R.id.opt_edit_name)?.isVisible = isUserPlaylist && !isAlbum
-        popup.menu.findItem(R.id.opt_delete_playlist)?.isVisible = isUserPlaylist && !isAlbum
+        // ĐÃ SỬA: Cho phép sửa tên/xóa nếu là Playlist của user HOẶC ở chế độ ManageMode
+        val canEdit = (isUserPlaylist && !isAlbum) || isManageMode
+        popup.menu.findItem(R.id.opt_edit_name)?.isVisible = canEdit
+        popup.menu.findItem(R.id.opt_delete_playlist)?.isVisible = canEdit
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -152,7 +163,7 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun showEditNameDialog() {
         val builder = AlertDialog.Builder(requireContext())
-        builder.setTitle("Đổi tên danh sách")
+        builder.setTitle(if (isAlbum) "Đổi tên Album" else "Đổi tên danh sách")
 
         val input = EditText(requireContext())
         input.setText(txtTitle.text.toString())
@@ -162,7 +173,11 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         builder.setPositiveButton("Lưu") { _, _ ->
             val newName = input.text.toString().trim()
             if (newName.isNotEmpty()) {
-                dbHelper.updatePlaylistName(playlistId, newName)
+                if (isAlbum) {
+                    dbHelper.updateAlbum(playlistId, newName)
+                } else {
+                    dbHelper.updatePlaylistName(playlistId, newName)
+                }
                 txtTitle.text = newName
                 Toast.makeText(requireContext(), "Đã đổi tên thành công!", Toast.LENGTH_SHORT).show()
             }
@@ -173,12 +188,12 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
     private fun showConfirmDeleteDialog() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Xóa danh sách")
-            .setMessage("Bạn có chắc chắn muốn xóa danh sách này không?")
+            .setTitle(if (isAlbum) "Xóa Album" else "Xóa danh sách")
+            .setMessage("Bạn có chắc chắn muốn xóa không?")
             .setPositiveButton("Xóa") { _, _ ->
-                val success = dbHelper.deletePlaylist(playlistId)
+                val success = if (isAlbum) dbHelper.deleteAlbumOnly(playlistId) else dbHelper.deletePlaylist(playlistId)
                 if (success) {
-                    Toast.makeText(requireContext(), "Đã xóa danh sách thành công!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Đã xóa thành công!", Toast.LENGTH_SHORT).show()
                     requireActivity().onBackPressedDispatcher.onBackPressed()
                 }
             }
@@ -196,8 +211,8 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         val btnRemove = view.findViewById<LinearLayout>(R.id.btnRemoveFromPlaylist)
         val tvActionName = view.findViewById<TextView>(R.id.tvActionName)
 
-        // Hiển thị nút xóa khi ở trong PlaylistDetail
-        btnRemove.visibility = View.VISIBLE
+        // ĐÃ SỬA: Hiện nút xóa bài hát nếu là Playlist của user HOẶC ở chế độ Quản lý Studio
+        btnRemove.visibility = if ((isUserPlaylist && !isAlbum) || isManageMode) View.VISIBLE else View.GONE
         tvActionName?.text = if (isAlbum) "Xóa khỏi Album này" else "Xóa khỏi Playlist này"
 
         tvSongNameDetail.text = song.title
@@ -207,11 +222,11 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
         btnRemove.setOnClickListener {
             if (isAlbum) {
+                // Xóa khỏi album (set album_id về -1)
                 dbHelper.updateSong(id = song.id, albumId = -1L)
             } else {
                 dbHelper.removeSongFromPlaylist(playlistId, song.id)
             }
-
             loadSongsFromDatabase()
             dialog.dismiss()
             Toast.makeText(requireContext(), "Đã xóa bài hát", Toast.LENGTH_SHORT).show()
@@ -226,6 +241,8 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
             playlistId = it.getLong("playlist_id", -1L)
             isUserPlaylist = it.getBoolean("is_user_playlist", true)
             isAlbum = it.getBoolean("is_album", false)
+            isManageMode = it.getBoolean("is_manage_mode", false) // ĐỌC CỜ TỪ BƯỚC 1
+
             txtTitle.text = it.getString("playlist_name", "Danh sách")
             val coverPath = it.getString("playlist_cover_path")
 
@@ -244,12 +261,17 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 .error(R.drawable.ic_music)
                 .into(imgBackground)
 
-            if (!isUserPlaylist && !isAlbum) {
-                isFavorite = dbHelper.isPlaylistFavorite(playlistId)
-                updateFavoriteIcon()
+            // Lấy trạng thái thả tim (Chỉ cần nếu KHÔNG ở chế độ quản lý)
+            if (!isManageMode) {
+                if (isAlbum) {
+                    isFavorite = dbHelper.isAlbumFavorite(playlistId)
+                } else if (!isUserPlaylist) {
+                    isFavorite = dbHelper.isPlaylistFavorite(playlistId)
+                }
             }
 
-            btnPlaylistOption.visibility = if (isUserPlaylist || isAlbum) View.VISIBLE else View.GONE
+            // ĐÃ SỬA: Hiện dấu 3 chấm nếu là Playlist User HOẶC ở chế độ Quản lý
+            btnPlaylistOption.visibility = if ((isUserPlaylist && !isAlbum) || isManageMode) View.VISIBLE else View.GONE
         }
     }
 
@@ -264,7 +286,6 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
 
         songAdapter.submitList(songs)
 
-        // ĐÃ SỬA: Hiển thị đúng text khi chưa có bài hát
         if (songs.isEmpty()) {
             txtSubtitle.text = "Chưa có bài hát nào"
         } else {
@@ -273,7 +294,8 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
     }
 
     private fun updateActionButton() {
-        if (isUserPlaylist || isAlbum) {
+        // ĐÃ SỬA: Hiện nút Cộng [+] nếu là Playlist User HOẶC ở chế độ Quản lý
+        if ((isUserPlaylist && !isAlbum) || isManageMode) {
             btnAction.setImageResource(R.drawable.ic_add)
         } else {
             updateFavoriteIcon()

@@ -64,15 +64,16 @@
                         android:padding="40dp"
                         android:src="@drawable/ic_image"
                         android:background="#F5F5F5"/> <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Chạm để chọn ảnh"
-                    android:textSize="11sp"
-                    android:textColor="#757575"
-                    android:layout_gravity="bottom"
-                    android:gravity="center"
-                    android:paddingVertical="8dp"
-                    android:background="#E0FFFFFF"/> </FrameLayout>
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Chạm để chọn ảnh"
+                        android:textSize="11sp"
+                        android:textColor="#757575"
+                        android:layout_gravity="bottom"
+                        android:gravity="center"
+                        android:paddingVertical="8dp"
+                        android:background="#E0FFFFFF"/>
+                </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
