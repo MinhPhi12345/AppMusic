@@ -5,13 +5,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.example.project.model.User
-import com.example.project.model.ArtistRequest // Nhớ tạo data class này nhé
+import com.example.project.model.ArtistRequest
 
 class UserDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "UserDB", null, 9) { // Tăng version lên 9
+    SQLiteOpenHelper(context, "UserDB", null, 11) { // Tăng lên version 11 để cập nhật cấu trúc mới
 
     override fun onCreate(db: SQLiteDatabase) {
-        // 1. Tạo bảng users
+        // 1. Tạo bảng users - ĐÃ THÊM avatarPath
         db.execSQL(
             "CREATE TABLE users (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -20,6 +20,7 @@ class UserDatabaseHelper(context: Context) :
                     "email TEXT UNIQUE," +
                     "password TEXT," +
                     "role TEXT DEFAULT 'user'," +
+                    "avatarPath TEXT," + // Cột lưu đường dẫn ảnh đại diện
                     "createdAt TEXT)"
         )
 
@@ -29,36 +30,97 @@ class UserDatabaseHelper(context: Context) :
                     "requestId INTEGER PRIMARY KEY AUTOINCREMENT," +
                     "userId INTEGER," +
                     "socialLink TEXT," +
-                    "status TEXT DEFAULT 'PENDING'," + // Trạng thái: PENDING, APPROVED, REJECTED
-                    "requestDate TEXT)"
+                    "status TEXT DEFAULT 'PENDING'," +
+                    "requestDate TEXT," +
+                    "FOREIGN KEY(userId) REFERENCES users(id) ON DELETE CASCADE)"
         )
 
-        // Tài khoản mặc định
-        db.execSQL(
-            "INSERT INTO users (username, email, password, role) VALUES ('Admin','admin@gmail.com','123456','admin')"
-        )
-        db.execSQL(
-            "INSERT INTO users (username, email, password, role) VALUES ('Artist','artist@gmail.com','123456','artist')"
-        )
+        // Tài khoản mặc định - Đã thêm dummy timestamp cho createdAt
+        val now = System.currentTimeMillis().toString()
+        db.execSQL("INSERT INTO users (username, email, password, role, createdAt) VALUES ('Admin','admin@gmail.com','123456','admin', '$now')")
+        db.execSQL("INSERT INTO users (username, email, password, role, createdAt) VALUES ('Artist','artist@gmail.com','123456','artist', '$now')")
+        db.execSQL("INSERT INTO users (username, email, password, role, createdAt) VALUES ('User','user@gmail.com','123456','user', '$now')")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS artist_requests") // Xóa bảng con trước
+        db.execSQL("DROP TABLE IF EXISTS artist_requests")
         db.execSQL("DROP TABLE IF EXISTS users")
         onCreate(db)
     }
 
-    // CÁC HÀM XỬ LÝ USER (Đã có của bạn)
-    fun insertUser(username: String, phone: String, password: String): Long {
+    // ==========================================
+    // CÁC HÀM QUẢN LÝ TÀI KHOẢN (CHO ADMIN & PROFILE)
+    // ==========================================
+
+    fun getAllUsers(): List<User> {
+        val userList = mutableListOf<User>()
+        val db = this.readableDatabase
+        // Lấy thêm avatarPath và createdAt để hiển thị đầy đủ
+        val cursor = db.rawQuery("SELECT id, username, role, email, phone, avatarPath, createdAt FROM users ORDER BY id DESC", null)
+        if (cursor.moveToFirst()) {
+            do {
+                userList.add(User(
+                    id = cursor.getInt(0),
+                    username = cursor.getString(1),
+                    role = cursor.getString(2),
+                    email = cursor.getString(3),
+                    phone = cursor.getString(4),
+                    avatarPath = cursor.getString(5),
+                    createdAt = cursor.getString(6)
+                ))
+            } while (cursor.moveToNext())
+        }
+        cursor.close()
+        return userList
+    }
+
+    fun getUserById(userId: Int): User? {
+        val db = readableDatabase
+        val cursor = db.rawQuery("SELECT id, username, role, email, phone, avatarPath, createdAt FROM users WHERE id = ?", arrayOf(userId.toString()))
+        var user: User? = null
+        if (cursor.moveToFirst()) {
+            user = User(
+                id = cursor.getInt(0),
+                username = cursor.getString(1),
+                role = cursor.getString(2),
+                email = cursor.getString(3),
+                phone = cursor.getString(4),
+                avatarPath = cursor.getString(5),
+                createdAt = cursor.getString(6)
+            )
+        }
+        cursor.close()
+        return user
+    }
+
+    // Hàm cập nhật ảnh đại diện (Dùng cho ProfileActivity)
+    fun updateAvatar(userId: Int, path: String): Boolean {
         val db = this.writableDatabase
         val values = ContentValues().apply {
-            put("username", username.trim())
-            put("phone", phone.trim())
-            put("password", password.trim())
-            put("role", "user")
-            put("createdAt", System.currentTimeMillis().toString())
+            put("avatarPath", path)
         }
-        return db.insert("users", null, values)
+        return db.update("users", values, "id = ?", arrayOf(userId.toString())) > 0
+    }
+
+    fun deleteUser(userId: Int): Boolean {
+        val db = this.writableDatabase
+        return db.delete("users", "id = ?", arrayOf(userId.toString())) > 0
+    }
+
+    // ==========================================
+    // CÁC HÀM ĐĂNG KÝ / ĐĂNG NHẬP
+    // ==========================================
+
+    fun checkUser(userInput: String, password: String): Int {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT id FROM users WHERE (phone=? OR username=?) AND password=?",
+            arrayOf(userInput.trim(), userInput.trim(), password.trim())
+        )
+        var userId = -1
+        if (cursor.moveToFirst()) userId = cursor.getInt(0)
+        cursor.close()
+        return userId
     }
 
     fun insertUserByEmail(username: String, email: String, password: String): Long {
@@ -72,6 +134,19 @@ class UserDatabaseHelper(context: Context) :
         }
         return db.insert("users", null, values)
     }
+    fun insertUser(username: String, phone: String, password: String): Long {
+        val db = this.writableDatabase
+        val values = ContentValues().apply {
+            put("username", username.trim())
+            put("phone", phone.trim())
+            put("password", password.trim())
+            put("role", "user")
+            put("avatarPath", null as String?) // Mặc định chưa có ảnh
+            put("createdAt", System.currentTimeMillis().toString())
+        }
+        // Trả về ID của user mới hoặc -1 nếu thất bại (trùng username/SĐT)
+        return db.insert("users", null, values)
+    }
 
     fun checkUserByEmail(email: String, password: String): Int {
         val db = readableDatabase
@@ -80,51 +155,15 @@ class UserDatabaseHelper(context: Context) :
             arrayOf(email.trim(), email.trim(), password.trim())
         )
         var userId = -1
-        if (cursor.moveToFirst()) {
-            userId = cursor.getInt(0)
-        }
+        if (cursor.moveToFirst()) userId = cursor.getInt(0)
         cursor.close()
         return userId
     }
 
-    fun checkUser(phone: String, password: String): Int {
-        val db = readableDatabase
-        val cursor = db.rawQuery(
-            "SELECT id FROM users WHERE (phone=? OR username=?) AND password=?",
-            arrayOf(phone.trim(), phone.trim(), password.trim())
-        )
-        var userId = -1
-        if (cursor.moveToFirst()) {
-            userId = cursor.getInt(0)
-        }
-        cursor.close()
-        return userId
-    }
+    // ==========================================
+    // CÁC HÀM XỬ LÝ YÊU CẦU ARTIST
+    // ==========================================
 
-    // Đã cập nhật lại SELECT để lấy đủ data cho Model User mới
-    fun getUserById(userId: Int): User? {
-        val db = readableDatabase
-        val cursor = db.rawQuery(
-            "SELECT id, username, role, email, phone FROM users WHERE id = ?",
-            arrayOf(userId.toString())
-        )
-        var user: User? = null
-        if (cursor.moveToFirst()) {
-            user = User(
-                id = cursor.getInt(0),
-                username = cursor.getString(1),
-                role = cursor.getString(2),
-                email = cursor.getString(3),
-                phone = cursor.getString(4)
-            )
-        }
-        cursor.close()
-        return user
-    }
-
-    // CÁC HÀM XỬ LÝ YÊU CẦU ARTIST (MỚI)
-
-    // 1. User gửi yêu cầu
     fun insertArtistRequest(userId: Int, socialLink: String): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
@@ -136,7 +175,18 @@ class UserDatabaseHelper(context: Context) :
         return db.insert("artist_requests", null, values)
     }
 
-    // 2. Kiểm tra xem User có đơn đang chờ không (để ẩn nút gửi đi ở UI)
+    fun getLatestRequestStatus(userId: Int): String? {
+        val db = this.readableDatabase
+        var status: String? = null
+        val cursor = db.rawQuery(
+            "SELECT status FROM artist_requests WHERE userId = ? ORDER BY requestId DESC LIMIT 1",
+            arrayOf(userId.toString())
+        )
+        if (cursor.moveToFirst()) status = cursor.getString(0)
+        cursor.close()
+        return status
+    }
+
     fun hasPendingRequest(userId: Int): Boolean {
         val db = this.readableDatabase
         val cursor = db.rawQuery(
@@ -148,57 +198,42 @@ class UserDatabaseHelper(context: Context) :
         return hasRequest
     }
 
-    // 3. Admin lấy danh sách đơn đang chờ
     fun getPendingRequests(): List<ArtistRequest> {
         val requestList = mutableListOf<ArtistRequest>()
         val db = this.readableDatabase
-
-        // JOIN bảng users để lấy username hiển thị lên UI cho Admin dễ nhìn
         val query = """
             SELECT r.requestId, r.userId, u.username, r.socialLink, r.status, r.requestDate 
             FROM artist_requests r 
             INNER JOIN users u ON r.userId = u.id 
             WHERE r.status = 'PENDING'
         """.trimIndent()
-
         val cursor = db.rawQuery(query, null)
         if (cursor.moveToFirst()) {
             do {
-                val request = ArtistRequest(
-                    requestId = cursor.getInt(0),
-                    userId = cursor.getInt(1),
-                    username = cursor.getString(2),
-                    socialLink = cursor.getString(3),
-                    status = cursor.getString(4),
-                    requestDate = cursor.getString(5)
-                )
-                requestList.add(request)
+                requestList.add(ArtistRequest(
+                    cursor.getInt(0), cursor.getInt(1), cursor.getString(2),
+                    cursor.getString(3), cursor.getString(4), cursor.getString(5)
+                ))
             } while (cursor.moveToNext())
         }
         cursor.close()
         return requestList
     }
 
-    // 4. Admin Từ chối đơn
     fun rejectRequest(requestId: Int): Boolean {
         val db = this.writableDatabase
         val values = ContentValues().apply { put("status", "REJECTED") }
-        val result = db.update("artist_requests", values, "requestId = ?", arrayOf(requestId.toString()))
-        return result > 0
+        return db.update("artist_requests", values, "requestId = ?", arrayOf(requestId.toString())) > 0
     }
 
-    // 5. Admin Duyệt đơn (Dùng Transaction để đảm bảo an toàn data)
     fun approveRequest(requestId: Int, userId: Int): Boolean {
         val db = this.writableDatabase
         var isSuccess = false
-
         db.beginTransaction()
         try {
-            // Bước 1: Cập nhật status đơn thành APPROVED
             val requestValues = ContentValues().apply { put("status", "APPROVED") }
             db.update("artist_requests", requestValues, "requestId = ?", arrayOf(requestId.toString()))
 
-            // Bước 2: Nâng cấp role của User thành artist
             val userValues = ContentValues().apply { put("role", "artist") }
             db.update("users", userValues, "id = ?", arrayOf(userId.toString()))
 
@@ -209,7 +244,6 @@ class UserDatabaseHelper(context: Context) :
         } finally {
             db.endTransaction()
         }
-
         return isSuccess
     }
 }
