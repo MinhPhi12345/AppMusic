@@ -2,17 +2,16 @@
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="80dp"
-    android:layout_margin="6dp"
+    android:layout_height="90dp"
+    android:layout_margin="8dp"
     app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:cardBackgroundColor="@android:color/transparent">
+    app:cardElevation="3dp"
+    app:cardBackgroundColor="@android:color/white">
 
     <RelativeLayout
         android:id="@+id/rlGenre"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:padding="16dp">
+        android:layout_height="match_parent">
 
         <TextView
             android:id="@+id/tvGenreName"
@@ -20,23 +19,25 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_alignParentTop="true"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
             android:text="Pop"
             android:textColor="@android:color/white"
-            android:textSize="17sp"
+            android:textSize="18sp"
             android:textStyle="bold"
-            android:shadowColor="#40000000"
+            android:shadowColor="#20000000"
             android:shadowDx="1"
             android:shadowDy="1"
             android:shadowRadius="2"/>
 
         <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_alignParentEnd="true"
             android:layout_alignParentBottom="true"
             android:layout_marginEnd="-10dp"
             android:layout_marginBottom="-10dp"
-            android:alpha="0.25"
+            android:alpha="0.2"
             android:rotation="15"
             android:src="@drawable/ic_music"
             app:tint="@android:color/white" />

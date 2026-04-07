@@ -1,11 +1,12 @@
 package com.example.project.adapter
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
 import android.widget.TextView
-import androidx.core.graphics.toColorInt
 import androidx.recyclerview.widget.RecyclerView
 import com.example.project.R
 
@@ -28,23 +29,33 @@ class GenreAdapter(private val genres: List<String>, private val onGenreClick: (
         holder.tvGenreName.text = genre
         holder.itemView.setOnClickListener { onGenreClick(genre) }
 
-        // Bảng màu Pastel Modern: Nhẹ nhàng, không chói, phù hợp cả sáng/tối
-        val colors = listOf(
-            "#FF8A80", // Hồng san hô
-            "#81D4FA", // Xanh dương nhạt
-            "#A5D6A7", // Xanh lá pastel
-            "#CE93D8", // Tím nhẹ
-            "#FFCC80", // Cam nhạt
-            "#80CBC4", // Xanh ngọc
-            "#9FA8DA", // Xanh indigo nhạt
-            "#BCAAA4", // Nâu xám nhẹ
-            "#F48FB1", // Hồng phấn
-            "#90CAF9", // Xanh blue
-            "#C5E1A5", // Xanh cốm nhạt
-            "#FFE082"  // Vàng hổ phách nhạt
+        val gradientPairs = listOf(
+            Pair("#FF5F6D", "#FFC371"), // Đỏ cam rực rỡ
+            Pair("#2193b0", "#6dd5ed"), // Xanh biển sâu
+            Pair("#70e1f5", "#ffd194"), // Xanh trời - vàng
+            Pair("#00c6ff", "#0072ff"), // Xanh dương gradient
+            Pair("#f953c6", "#b91d73"), // Hồng tím đậm
+            Pair("#0575E6", "#021B79"), // Xanh Navy đậm
+            Pair("#833ab4", "#fd1d1d"), // Tím chuyển đỏ (Instagram vibe)
+            Pair("#11998e", "#38ef7d"), // Xanh lá ngọc
+            Pair("#fc4a1a", "#f7b733"), // Cam cháy rực
+            Pair("#8e44ad", "#c0392b"), // Tím đỏ rượu
+            Pair("#12c2e9", "#f64f59"), // Xanh - hồng (Modern)
+            Pair("#3a1c71", "#ffaf7b")  // Tím đậm chuyển cam
         )
-        val colorString = colors[position % colors.size]
-        holder.rlGenre.setBackgroundColor(colorString.toColorInt())
+
+        val colors = gradientPairs[position % gradientPairs.size]
+
+        val gradientDrawable = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.parseColor(colors.first),
+                Color.parseColor(colors.second)
+            )
+        )
+        gradientDrawable.cornerRadius = 0f 
+        
+        holder.rlGenre.background = gradientDrawable
     }
 
     override fun getItemCount(): Int = genres.size
