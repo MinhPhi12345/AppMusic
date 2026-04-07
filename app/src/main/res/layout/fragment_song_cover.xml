@@ -1,17 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutDiskContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <ImageView
+        android:id="@+id/imgVinylPlayer"
+        android:layout_width="340dp"
+        android:layout_height="340dp"
+        android:layout_gravity="center"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_vinyl_player" />
+
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/imgCover"
-        android:layout_width="280dp"
-        android:layout_height="280dp"
+        android:layout_width="150dp"
+        android:layout_height="150dp"
         android:layout_gravity="center"
+        android:layout_marginEnd="26dp"
+        android:layout_marginBottom="4dp"
         android:scaleType="centerCrop"
-        android:padding="6dp"
-        app:strokeColor="#66FFFFFF"
-        app:strokeWidth="6dp"
+        android:padding="2dp"
         app:shapeAppearanceOverlay="@style/CircleImageView" />
+
 </FrameLayout>
