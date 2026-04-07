@@ -11,9 +11,12 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.signature.ObjectKey
 import com.example.project.R
 import com.example.project.model.Song
 import com.example.project.shared.formatDuration
+import java.io.File
 
 class AdminSongAdapter(
     private val onEditClick: (Song) -> Unit,
@@ -44,21 +47,32 @@ class AdminSongAdapter(
         val albumStr = song.album ?: "Single"
         holder.tvArtistAlbum.text = "${song.artist} • $albumStr • [$statusStr]"
 
-        // Cập nhật mã màu cho Light Theme
         if (song.isPublic == 0) {
-            holder.tvArtistAlbum.setTextColor(Color.parseColor("#F57C00")) // Cam đậm hơn cho nền trắng
+            holder.tvArtistAlbum.setTextColor(Color.parseColor("#F57C00"))
         } else {
-            holder.tvArtistAlbum.setTextColor(Color.parseColor("#757575")) // Xám đậm
+            holder.tvArtistAlbum.setTextColor(Color.parseColor("#757575"))
         }
 
         holder.tvDuration.text = song.duration.formatDuration()
 
-        Glide.with(holder.itemView.context)
+        // Tối ưu Glide để nạp ảnh mới nhất từ bộ nhớ trong
+        val requestOptions = Glide.with(holder.itemView.context)
             .load(song.coverPath)
             .placeholder(R.drawable.ic_music)
             .error(R.drawable.ic_music)
             .centerCrop()
-            .into(holder.imgCover)
+            .diskCacheStrategy(DiskCacheStrategy.NONE) // Không lưu cache ổ đĩa
+            .skipMemoryCache(true) // Không lưu cache RAM
+
+        // Thêm ObjectKey dựa trên thời gian sửa file để Glide tự động nhận biết ảnh mới
+        if (!song.coverPath.isNullOrEmpty()) {
+            val file = File(song.coverPath)
+            if (file.exists()) {
+                requestOptions.signature(ObjectKey(file.lastModified()))
+            }
+        }
+
+        requestOptions.into(holder.imgCover)
 
         holder.btnEdit.setOnClickListener { onEditClick(song) }
         holder.btnDelete.setOnClickListener { onDeleteClick(song) }
@@ -70,7 +84,13 @@ class AdminSongAdapter(
         }
 
         override fun areContentsTheSame(oldItem: Song, newItem: Song): Boolean {
-            return oldItem == newItem
+            // Kiểm tra kỹ các trường quan trọng để ListAdapter biết khi nào cần vẽ lại dòng đó
+            return oldItem.title == newItem.title &&
+                    oldItem.coverPath == newItem.coverPath &&
+                    oldItem.artist == newItem.artist &&
+                    oldItem.album == newItem.album &&
+                    oldItem.isPublic == newItem.isPublic &&
+                    oldItem.duration == newItem.duration
         }
     }
 }
