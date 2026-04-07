@@ -1,11 +1,8 @@
 package com.example.project.model
 
-/**
- * Model đại diện cho Nghệ sĩ
- * @param name: Tên nghệ sĩ
- * @param imagePath: Đường dẫn ảnh lưu trong bộ nhớ máy (String)
- */
 data class Artist(
-    val name: String,
-    val imagePath: String? = null // Dùng String? để tránh lỗi nếu không có ảnh
+    val id: Int = 0,
+    val userId: Int? = null, // Khóa ngoại trỏ về User.id (Để biết tài khoản nào quản lý profile artist này)
+    val name: String,        // Nghệ danh
+    val imagePath: String? = null
 )

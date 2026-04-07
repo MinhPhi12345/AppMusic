@@ -10,7 +10,7 @@ import androidx.viewpager2.widget.ViewPager2
 import com.example.project.R
 import com.example.project.adapter.LibraryPagerAdapter
 import com.example.project.utils.SessionManager
-import com.example.project.activity.ArtistStudioActivity // ĐÃ BỎ COMMENT IMPORT
+import com.example.project.activity.ArtistStudioActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
@@ -36,9 +36,7 @@ class LibraryFragment : Fragment() {
         // Logic check quyền Nghệ sĩ
         if (sessionManager.getUserRole() == "artist") {
             btnArtistStudio.visibility = View.VISIBLE
-
             btnArtistStudio.setOnClickListener {
-                // ĐÃ BỎ COMMENT: Chuyển hướng sang trang Quản lý dành riêng cho Nghệ sĩ
                 val intent = Intent(requireContext(), ArtistStudioActivity::class.java)
                 startActivity(intent)
             }
@@ -55,6 +53,7 @@ class LibraryFragment : Fragment() {
         val adapter = LibraryPagerAdapter(this)
         viewPager.adapter = adapter
 
+        // Tắt vuốt để không bị xung đột với các list bên trong
         viewPager.isUserInputEnabled = false
 
         TabLayoutMediator(tabLayout, viewPager) { tab, position ->

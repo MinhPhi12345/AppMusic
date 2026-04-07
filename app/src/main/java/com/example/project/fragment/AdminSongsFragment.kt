@@ -78,7 +78,6 @@ class AdminSongsFragment : Fragment() {
 
             Toast.makeText(requireContext(), "Đã chọn file: $selectedDuration", Toast.LENGTH_SHORT).show()
 
-            // ĐÃ SỬA: Dùng getFileName để lấy tên file thật thay vì mã msf thô kệch
             val name = getFileName(it)
 
             currentAudioTextView?.text = "$name • $selectedDuration"
@@ -175,7 +174,6 @@ class AdminSongsFragment : Fragment() {
             }
 
             if (!song.duration.isNullOrEmpty()) {
-                // Hiển thị tên file cho gọn gàng thay vì đường dẫn dài
                 val oldAudioName = song.audioPath?.substringAfterLast("/") ?: "File hiện tại"
                 tvAudioName.text = "$oldAudioName • ${song.duration}"
             } else {
@@ -221,8 +219,11 @@ class AdminSongsFragment : Fragment() {
             val isPublicValue = if (switchPublic.isChecked) 1 else 0
 
             if (isEdit) {
+                // ĐÃ SỬA CHỮA: Ép các ID rác (0 hoặc -1) về -1L để Database tự động chuyển thành NULL
+                val safeAlbumId = if (song!!.albumId <= 0L) -1L else song.albumId
+
                 val success = db.updateSong(
-                    id = song!!.id,
+                    id = song.id,
                     title = title,
                     artist = artist,
                     album = album.ifEmpty { null },
@@ -230,8 +231,10 @@ class AdminSongsFragment : Fragment() {
                     lyrics = lyrics.ifEmpty { null },
                     coverUri = selectedImageUri,
                     audioUri = selectedAudioUri,
+                    albumId = safeAlbumId, // Truyền ID đã được "làm sạch" vào đây
                     isPublic = isPublicValue
                 )
+
                 if (success) {
                     if (selectedGenre.isNotEmpty()) {
                         val oldGenres = db.getGenresForSong(song.id)
@@ -239,6 +242,11 @@ class AdminSongsFragment : Fragment() {
                         db.addGenreToSong(song.id, selectedGenre)
                     }
                     Toast.makeText(requireContext(), "Cập nhật thành công", Toast.LENGTH_SHORT).show()
+                    loadSongs()
+                    dialog.dismiss()
+                } else {
+                    // Cảnh báo nếu Database từ chối
+                    Toast.makeText(requireContext(), "Lỗi Database: Không thể lưu cập nhật!", Toast.LENGTH_LONG).show()
                 }
             } else {
                 val newSongId = db.insertSong(
@@ -251,14 +259,17 @@ class AdminSongsFragment : Fragment() {
                     audioUri = selectedAudioUri,
                     isPublic = isPublicValue
                 )
-                if (newSongId != -1L && selectedGenre.isNotEmpty()) {
-                    db.addGenreToSong(newSongId, selectedGenre)
+                if (newSongId != -1L) {
+                    if (selectedGenre.isNotEmpty()) {
+                        db.addGenreToSong(newSongId, selectedGenre)
+                    }
+                    Toast.makeText(requireContext(), "Thêm thành công", Toast.LENGTH_SHORT).show()
+                    loadSongs()
+                    dialog.dismiss()
+                } else {
+                    Toast.makeText(requireContext(), "Lỗi Database: Không thể thêm bài hát!", Toast.LENGTH_LONG).show()
                 }
-                Toast.makeText(requireContext(), "Thêm thành công", Toast.LENGTH_SHORT).show()
             }
-
-            loadSongs()
-            dialog.dismiss()
         }
 
         dialog.show()
@@ -285,7 +296,6 @@ class AdminSongsFragment : Fragment() {
         adapter.submitList(filtered)
     }
 
-    // THÊM: Hàm dịch ngược mã content URI thành tên file thực tế (VD: my_song.mp3)
     private fun getFileName(uri: Uri): String {
         var result: String? = null
         if (uri.scheme == "content") {
