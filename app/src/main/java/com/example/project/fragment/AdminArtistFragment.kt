@@ -1,7 +1,6 @@
 package com.example.project.fragment
 
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -23,8 +22,6 @@ class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
         super.onViewCreated(view, savedInstanceState)
 
         dbHelper = SongDatabaseHelper(requireContext())
-
-        // KIỂM TRA: ID rcvAdminArtist phải trùng khớp 100% với ID trong fragment_admin_artist.xml
         recyclerView = view.findViewById(R.id.rcvAdminArtist)
 
         setupRecyclerView()
@@ -41,7 +38,6 @@ class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
             }
         )
 
-        // Cấu hình LayoutManager (Thiếu cái này là danh sách bị tàng hình)
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.adapter = adapter
 
@@ -49,23 +45,15 @@ class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
     }
 
     fun displayArtists() {
-        // 1. Lấy danh sách từ Database
         val artistList = dbHelper.getAllArtists()
-
-        // 2. Ánh xạ 2 vùng hiển thị từ XML
         val rcv = view?.findViewById<RecyclerView>(R.id.rcvAdminArtist)
         val layoutEmpty = view?.findViewById<View>(R.id.layoutEmptyArtist)
 
-        // 3. Logic tráo đổi hiển thị
         if (artistList.isNotEmpty()) {
-            // Nếu CÓ dữ liệu: Hiện danh sách, Ẩn thông báo trống
             rcv?.visibility = View.VISIBLE
             layoutEmpty?.visibility = View.GONE
-
-            // Cập nhật dữ liệu cho adapter
             adapter.updateData(artistList)
         } else {
-            // Nếu KHÔNG có dữ liệu: Ẩn danh sách, Hiện thông báo trống
             rcv?.visibility = View.GONE
             layoutEmpty?.visibility = View.VISIBLE
         }
@@ -76,9 +64,12 @@ class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
             .setTitle("Xóa nghệ sĩ")
             .setMessage("Bạn có chắc chắn muốn xóa nghệ sĩ '${artist.name}'?")
             .setPositiveButton("Xóa") { _, _ ->
-                if (dbHelper.deleteArtist(artist.name)) {
+                // ĐÃ SỬA: Xóa bằng artist.id thay vì artist.name
+                if (dbHelper.deleteArtist(artist.id)) {
                     Toast.makeText(requireContext(), "Đã xóa thành công", Toast.LENGTH_SHORT).show()
                     displayArtists()
+                } else {
+                    Toast.makeText(requireContext(), "Có lỗi xảy ra khi xóa", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Hủy", null)
@@ -92,7 +83,6 @@ class AdminArtistFragment : Fragment(R.layout.fragment_admin_artist) {
 
     override fun onResume() {
         super.onResume()
-        // Mỗi lần tab này hiện lên, nó sẽ tự làm mới danh sách
         displayArtists()
     }
 
