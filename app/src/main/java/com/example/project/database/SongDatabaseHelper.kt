@@ -23,7 +23,7 @@ class SongDatabaseHelper(context: Context) :
         private const val TAG = "SongDatabaseHelper"
         private const val DATABASE_NAME = "music.db"
         // 1. ĐỔI VERSION LÊN 8
-        private const val DATABASE_VERSION = 8
+        private const val DATABASE_VERSION = 9
 
         private const val TABLE_RECENTLY_PLAYED = "recently_played"
         private const val COL_RECENT_ID = "recent_id"
@@ -143,6 +143,7 @@ class SongDatabaseHelper(context: Context) :
             val createArtists = """
                 CREATE TABLE artists (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    userId INTEGER, -- Liên kết với tài khoản User
                     name TEXT NOT NULL,
                     imagePath TEXT
                 )
@@ -292,6 +293,23 @@ class SongDatabaseHelper(context: Context) :
             } catch (e: Exception) {
                 Log.e(TAG, "Lỗi nâng cấp v8", e)
             }
+        }
+
+        if (oldVersion < 9) {
+            try {
+                // Đang trong giai đoạn phát triển, cách nhanh nhất là xóa bảng cũ tạo bảng mới
+                db.execSQL("DROP TABLE IF EXISTS artists")
+                val createArtists = """
+                    CREATE TABLE artists (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        userId INTEGER, 
+                        name TEXT NOT NULL,
+                        imagePath TEXT
+                    )
+                    """.trimIndent()
+                db.execSQL(createArtists)
+                Log.i(TAG, "Nâng cấp v9 thành công: Đã tạo lại bảng artists với cột userId")
+            } catch (e: Exception) { Log.e(TAG, "Lỗi nâng cấp v9", e) }
         }
     }
 
@@ -546,8 +564,8 @@ class SongDatabaseHelper(context: Context) :
                 put(COL_COVER_PATH, coverPath)
                 put(COL_AUDIO_PATH, finalAudioPath)
                 put(COL_LYRICS, lyrics)
-                put("album_id", albumId)
-                put("artist_id", artistId)
+                if (albumId != -1L) put("album_id", albumId) else putNull("album_id")
+                if (artistId != -1) put("artist_id", artistId) else putNull("artist_id")
                 put("is_public", isPublic)
             }
             return db.insert(TABLE_SONGS, null, values)
@@ -1221,16 +1239,21 @@ class SongDatabaseHelper(context: Context) :
         db.rawQuery("SELECT * FROM artists", null).use { cursor ->
             if (cursor.moveToFirst()) {
                 do {
+                    val id = cursor.getInt(cursor.getColumnIndexOrThrow("id"))
+                    // Kiểm tra null cho cột userId
+                    val userIdIndex = cursor.getColumnIndex("userId")
+                    val userId = if (!cursor.isNull(userIdIndex)) cursor.getInt(userIdIndex) else null
                     val name = cursor.getString(cursor.getColumnIndexOrThrow("name"))
                     val imagePath = cursor.getString(cursor.getColumnIndexOrThrow("imagePath"))
-                    list.add(Artist(name, imagePath))
+
+                    list.add(Artist(id, userId, name, imagePath))
                 } while (cursor.moveToNext())
             }
         }
         return list
     }
 
-    fun insertArtist(name: String, imageUri: Uri?): Long {
+    fun insertArtist(userId: Int, name: String, imageUri: Uri?): Long {
         val db = this.writableDatabase
         var finalPath: String? = null
 
@@ -1249,19 +1272,20 @@ class SongDatabaseHelper(context: Context) :
         }
 
         val values = ContentValues().apply {
+            put("userId", userId)
             put("name", name)
             put("imagePath", finalPath)
         }
         return db.insert("artists", null, values)
     }
 
-    fun deleteArtist(name: String): Boolean {
+    fun deleteArtist(artistId: Int): Boolean {
         val db = this.writableDatabase
-        val result = db.delete("artists", "name = ?", arrayOf(name))
+        val result = db.delete("artists", "id = ?", arrayOf(artistId.toString()))
         return result > 0
     }
 
-    fun updateArtist(oldName: String, newName: String, newImageUri: Uri?): Boolean {
+    fun updateArtist(artistId: Int, newName: String, newImageUri: Uri?): Boolean {
         val db = this.writableDatabase
         val values = ContentValues().apply {
             put("name", newName)
@@ -1281,7 +1305,7 @@ class SongDatabaseHelper(context: Context) :
             }
         }
 
-        return db.update("artists", values, "name = ?", arrayOf(oldName)) > 0
+        return db.update("artists", values, "id = ?", arrayOf(artistId.toString())) > 0
     }
 
     fun getSongsByArtist(artistName: String): List<Song> {

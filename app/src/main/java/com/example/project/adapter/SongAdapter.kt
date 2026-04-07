@@ -31,26 +31,32 @@ class SongAdapter(
     private val isManageView: Boolean = false
 ) : ListAdapter<Song, SongAdapter.SongViewHolder>(SongDiffCallback()) {
 
-    inner class SongViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        // Sử dụng Safe Call (?) để tránh NullPointerException khi layout không có ID tương ứng
-        val txtIndex: TextView? = itemView.findViewById(R.id.txtIndex)
+    // Hàm mở rộng nhỏ để tìm View an toàn, tránh văng app do sai kiểu (ClassCastException)
+    private inline fun <reified T : View> View.findViewSafe(id: Int): T? {
+        val view = findViewById<View>(id)
+        return if (view is T) view else null
+    }
 
-        // Hỗ trợ cả ID cũ (imgSong) và ID mới từ layout quản lý sát lề (imgCover)
-        val imgSong: ImageView? = itemView.findViewById(R.id.imgSong) ?: itemView.findViewById(R.id.imgCover)
+    inner class SongViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        // Sử dụng findViewSafe để đảm bảo nó lấy đúng TextView, nếu nó là LinearLayout thì trả về null thay vì crash
+        val txtIndex: TextView? = itemView.findViewSafe(R.id.txtIndex)
+
+        // Hỗ trợ cả ID cũ (imgSong) và ID mới từ layout quản lý (imgCover)
+        val imgSong: ImageView? = itemView.findViewSafe(R.id.imgSong) ?: itemView.findViewSafe(R.id.imgCover)
 
         // Tương tự cho các thông tin chữ
-        val txtSongName: TextView? = itemView.findViewById(R.id.txtSongName) ?: itemView.findViewById(R.id.tvTitle)
-        val txtArtist: TextView? = itemView.findViewById(R.id.txtArtist) ?: itemView.findViewById(R.id.tvArtistAlbum)
-        val txtDuration: TextView? = itemView.findViewById(R.id.txtDuration) ?: itemView.findViewById(R.id.tvDuration)
+        val txtSongName: TextView? = itemView.findViewSafe(R.id.txtSongName) ?: itemView.findViewSafe(R.id.tvTitle)
+        val txtArtist: TextView? = itemView.findViewSafe(R.id.txtArtist) ?: itemView.findViewSafe(R.id.tvArtistAlbum)
+        val txtDuration: TextView? = itemView.findViewSafe(R.id.txtDuration) ?: itemView.findViewSafe(R.id.tvDuration)
 
         // Các nút chức năng
-        val btnMore: ImageButton? = itemView.findViewById(R.id.btnMore)
-        val btnEdit: ImageButton? = itemView.findViewById(R.id.btnEdit)
-        val btnDelete: ImageButton? = itemView.findViewById(R.id.btnDelete)
-        val btnItemPlay: ImageButton? = itemView.findViewById(R.id.btnItemPlay)
+        val btnMore: ImageButton? = itemView.findViewSafe(R.id.btnMore)
+        val btnEdit: ImageButton? = itemView.findViewSafe(R.id.btnEdit)
+        val btnDelete: ImageButton? = itemView.findViewSafe(R.id.btnDelete)
+        val btnItemPlay: ImageButton? = itemView.findViewSafe(R.id.btnItemPlay)
 
-        // Container để xử lý viền màu theo chủ đề
-        val cardContainer: com.google.android.material.card.MaterialCardView? = itemView.findViewById(R.id.cardSongContainer)
+        // Container
+        val cardContainer: com.google.android.material.card.MaterialCardView? = itemView.findViewSafe(R.id.cardSongContainer)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
@@ -80,7 +86,7 @@ class SongAdapter(
         val isPlaying = song.id == playingSongId
         val context = holder.itemView.context
 
-        // 1. Gán dữ liệu văn bản an toàn
+        // 1. Gán dữ liệu văn bản
         holder.txtSongName?.text = song.title
         holder.txtArtist?.text = if (isManageView) {
             "${song.album ?: "Single"} • ${song.artist}"
@@ -89,22 +95,18 @@ class SongAdapter(
         }
         holder.txtDuration?.text = song.duration?.formatDuration() ?: "00:00"
 
-        // 2. Xử lý màu sắc và giao diện theo chế độ (Quản lý hoặc Nghe nhạc)
+        // 2. Xử lý màu sắc
         if (isManageView) {
-            // Chế độ Quản lý: Đổi màu nút Sửa và viền Card
             holder.btnEdit?.imageTintList = ColorStateList.valueOf(primaryColor)
             val alphaColor = androidx.core.graphics.ColorUtils.setAlphaComponent(primaryColor, 40)
             holder.cardContainer?.strokeColor = alphaColor
 
-            // ĐÃ SỬA: Xóa bỏ dòng ép màu đen. Nếu đang phát thì nhấn đậm màu lên.
             if (isPlaying) {
                 holder.txtSongName?.setTextColor(primaryColor)
             } else {
-                // Trả về đúng màu bạn đã set trong XML (ví dụ: #7C4DFF)
                 holder.txtSongName?.setTextColor(android.graphics.Color.parseColor("#7C4DFF"))
             }
         } else {
-            // Chế độ Nghe nhạc: Đổi màu bài đang phát
             if (isPlaying) {
                 holder.txtSongName?.setTextColor(primaryColor)
                 holder.txtArtist?.setTextColor(primaryColor)
@@ -115,7 +117,7 @@ class SongAdapter(
             }
         }
 
-        // 3. Hiển thị số thứ tự (nếu bật)
+        // 3. Hiển thị số thứ tự
         holder.txtIndex?.let { view ->
             if (showNumber) {
                 view.visibility = View.VISIBLE
@@ -131,7 +133,7 @@ class SongAdapter(
             }
         }
 
-        // 4. Load ảnh bìa dùng Glide
+        // 4. Load ảnh bìa
         holder.imgSong?.let {
             Glide.with(context)
                 .load(song.coverPath)
