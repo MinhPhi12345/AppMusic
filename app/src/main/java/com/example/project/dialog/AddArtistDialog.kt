@@ -20,6 +20,13 @@ class AddArtistDialog(private val onArtistAdded: (String, Uri?) -> Unit) : Dialo
     private lateinit var edtName: EditText
     private var selectedImageUri: Uri? = null
 
+    // Sửa lỗi Inflate bằng cách thiết lập Style cho Dialog ngay từ khi khởi tạo
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Sử dụng style mặc định của Dialog để tránh xung đột ColorStateList
+        setStyle(STYLE_NORMAL, com.google.android.material.R.style.Theme_Material3_Light_Dialog)
+    }
+
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -45,7 +52,6 @@ class AddArtistDialog(private val onArtistAdded: (String, Uri?) -> Unit) : Dialo
         imgPreview = view.findViewById(R.id.imgArtistPreview)
         edtName = view.findViewById(R.id.edtArtistName)
 
-        // Bạn có thể cho phép bấm thẳng vào ảnh để chọn luôn cho tiện
         imgPreview.setOnClickListener { pickImageLauncher.launch("image/*") }
 
         val btnChooseImage = view.findViewById<MaterialButton>(R.id.btnChooseImage)
@@ -81,9 +87,13 @@ class AddArtistDialog(private val onArtistAdded: (String, Uri?) -> Unit) : Dialo
     override fun onStart() {
         super.onStart()
         dialog?.window?.apply {
-            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            // Đảm bảo Dialog chiếm đúng chiều rộng màn hình
+            setLayout(
+                (resources.displayMetrics.widthPixels * 0.9).toInt(), // Chiếm 90% chiều rộng màn hình
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            // QUAN TRỌNG: Làm trong suốt phần nền của Window để hiện màu của file XML (màu tím)
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            // Giảm độ mờ viền ngoài để giao diện Light Theme thoáng đãng hơn
             setDimAmount(0.5f)
         }
     }

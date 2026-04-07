@@ -133,7 +133,6 @@ class ArtistStudioActivity : AppCompatActivity() {
         songAdapter = SongAdapter(
             primaryColor = primaryColor,
             onSongClick = { song ->
-                // Gọi hàm phát nhạc từ Instance toàn cục của MainActivity
                 val mainApp = com.example.project.activity.MainActivity.instance
                 if (mainApp != null) {
                     mainApp.playSong(song, songAdapter.currentList)
@@ -161,9 +160,6 @@ class ArtistStudioActivity : AppCompatActivity() {
                 loadArtistSongs()
             }
         }
-
-        btnAddNewAlbum.setOnClickListener { showCreateAlbumDialog() }
-        btnAddNewSong.setOnClickListener { pickAudioLauncher.launch(arrayOf("audio/*")) }
     }
 
     private fun confirmDeleteSong(song: com.example.project.model.Song) {
@@ -200,6 +196,8 @@ class ArtistStudioActivity : AppCompatActivity() {
         selectedCoverUri = null
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_create_album, null)
         val dialog = MaterialAlertDialogBuilder(this).setView(dialogView).setCancelable(false).create()
+
+        // Cập nhật: Làm trong suốt nền Dialog
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val tvTitle = dialogView.findViewById<TextView>(R.id.tvDialogTitle)
@@ -245,6 +243,8 @@ class ArtistStudioActivity : AppCompatActivity() {
         selectedSongCoverUri = null
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_studio_add_song, null)
         val dialog = MaterialAlertDialogBuilder(this).setView(dialogView).setCancelable(false).create()
+
+        // Cập nhật: Làm trong suốt nền Dialog
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val etTitle = dialogView.findViewById<EditText>(R.id.etSongTitle)
@@ -304,6 +304,8 @@ class ArtistStudioActivity : AppCompatActivity() {
         editAudioUri = null
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_studio_add_song, null)
         val dialog = MaterialAlertDialogBuilder(this).setView(dialogView).setCancelable(false).create()
+
+        // Cập nhật: Làm trong suốt nền Dialog
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val tvDialogTitle = dialogView.findViewById<TextView>(R.id.tvDialogTitle)
@@ -363,6 +365,8 @@ class ArtistStudioActivity : AppCompatActivity() {
         selectedCoverUri = null
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_create_album, null)
         val dialog = MaterialAlertDialogBuilder(this).setView(dialogView).setCancelable(false).create()
+
+        // Cập nhật: Làm trong suốt nền Dialog
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val edtName = dialogView.findViewById<EditText>(R.id.edtDialogAlbumName)
