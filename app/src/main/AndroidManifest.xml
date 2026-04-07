@@ -33,6 +33,18 @@
         <activity
             android:name=".activity.MainActivity"
             android:exported="false" />
+        <activity
+            android:name=".activity.SongDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.SearchActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.HomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.ArtistStudioActivity"
+            android:exported="false" />
 
         <!-- Thêm uCrop Activity -->
         <activity
