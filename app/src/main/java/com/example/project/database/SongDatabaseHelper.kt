@@ -1443,11 +1443,16 @@ class SongDatabaseHelper(context: Context) :
 
     fun getRecentlyPlayedSongs(userId: Int): List<Song> {
         val list = mutableListOf<Song>()
+
+        // Truy vấn kết hợp bảng Songs và bảng Recently Played
+        // Sắp xếp theo Timestamp giảm dần (DESC) để bài mới nhất lên đầu
+        // Giới hạn LIMIT 10 bài hát
         val query = """
         SELECT s.* FROM $TABLE_SONGS s
         INNER JOIN $TABLE_RECENTLY_PLAYED r ON s.$COL_ID = r.$COL_RECENT_SONG_ID
         WHERE r.$COL_RECENT_USER_ID = ? AND s.$COL_IS_PUBLIC = 1
-        ORDER BY r.$COL_RECENT_TIMESTAMP DESC LIMIT 10
+        ORDER BY r.$COL_RECENT_TIMESTAMP DESC 
+        LIMIT 10
     """.trimIndent()
 
         readableDatabase.rawQuery(query, arrayOf(userId.toString())).use { cursor ->
