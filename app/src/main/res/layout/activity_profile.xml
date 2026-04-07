@@ -107,10 +107,15 @@
                 android:weightSum="3">
 
                 <LinearLayout
+                    android:id="@+id/layoutFavoriteSongs"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:padding="8dp"
                     android:gravity="center">
                     <TextView
                         android:id="@+id/tvCountFavoriteSongs"
@@ -144,10 +149,15 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/layoutFavoritePlaylists"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:padding="8dp"
                     android:gravity="center">
                     <TextView
                         android:id="@+id/tvCountFavoritePlaylists"
@@ -181,10 +191,15 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/layoutRecent"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:padding="8dp"
                     android:gravity="center">
                     <TextView
                         android:id="@+id/tvCountRecentlyPlayed"

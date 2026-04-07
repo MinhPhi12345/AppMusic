@@ -10,6 +10,7 @@ import android.provider.MediaStore
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +41,10 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var tvLabelPlaylists: TextView
     private lateinit var imgHeartSongs: ImageView
     private lateinit var imgHeartPlaylists: ImageView
+
+    private lateinit var layoutFavoriteSongs: LinearLayout
+    private lateinit var layoutFavoritePlaylists: LinearLayout
+    private lateinit var layoutRecent: LinearLayout
 
     private lateinit var userDb: UserDatabaseHelper
     private lateinit var songDb: SongDatabaseHelper
@@ -94,18 +99,46 @@ class ProfileActivity : AppCompatActivity() {
         imgHeartSongs = findViewById(R.id.imgHeartSongs)
         imgHeartPlaylists = findViewById(R.id.imgHeartPlaylists)
 
+        layoutFavoriteSongs = findViewById(R.id.layoutFavoriteSongs)
+        layoutFavoritePlaylists = findViewById(R.id.layoutFavoritePlaylists)
+        layoutRecent = findViewById(R.id.layoutRecent)
+
         findViewById<View>(R.id.cardAvatar).setOnClickListener {
             val intent = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
             pickImageLauncher.launch(intent)
         }
+
+        // Bắt sự kiện click
+        layoutRecent.setOnClickListener { openRecentlyPlayed() }
+        
+        // Cả 2 nút Bài hát và Playlist yêu thích đều mở trang Yêu thích chung
+        layoutFavoriteSongs.setOnClickListener { openFavoritePage() }
+        layoutFavoritePlaylists.setOnClickListener { openFavoritePage() }
     }
 
-    // ĐÃ SỬA: Cách gọi UCrop.Options chuẩn xác để hết báo đỏ
+    private fun openRecentlyPlayed() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("OPEN_FRAGMENT", "RECENTLY_PLAYED")
+        }
+        startActivity(intent)
+        finish()
+    }
+
+    private fun openFavoritePage() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("OPEN_FRAGMENT", "FAVORITE_SONGS")
+        }
+        startActivity(intent)
+        finish()
+    }
+
     private fun startCrop(uri: Uri) {
         val destinationUri = Uri.fromFile(File(cacheDir, "avatar_crop_${System.currentTimeMillis()}.jpg"))
 
         val options = UCrop.Options()
-        options.setCircleDimmedLayer(true) // Lớp phủ mờ hình tròn
+        options.setCircleDimmedLayer(true)
         options.setShowCropFrame(false)
         options.setShowCropGrid(false)
         options.setCompressionFormat(Bitmap.CompressFormat.JPEG)
@@ -127,18 +160,17 @@ class ProfileActivity : AppCompatActivity() {
         val user = userDb.getUserById(userId)
         user?.let {
             userRole = it.role ?: "user"
-            tvName.text = it.username // Khớp với model User (username)
+            tvName.text = it.username
             tvRole.text = when(userRole) {
                 "admin" -> "Quản trị viên"
                 "artist" -> "Nghệ sĩ"
                 else -> "Thành viên"
             }
 
-            // Load ảnh dùng Glide
             it.avatarPath?.let { path ->
                 val file = File(path)
                 if (file.exists()) {
-                    Glide.with(this)
+                    Glide.with(this@ProfileActivity )
                         .load(file)
                         .signature(ObjectKey(file.lastModified().toString()))
                         .diskCacheStrategy(DiskCacheStrategy.NONE)
@@ -168,20 +200,20 @@ class ProfileActivity : AppCompatActivity() {
     private fun updateLabelsByRole() {
         when (userRole) {
             "admin" -> {
-                tvLabelSongs.text = "Bài hát hệ thống"
-                tvLabelPlaylists.text = "Playlist hệ thống"
+                tvLabelSongs.text = "Bài hát"
+                tvLabelPlaylists.text = "Playlist"
                 imgHeartSongs.visibility = View.GONE
                 imgHeartPlaylists.visibility = View.GONE
             }
             "artist" -> {
-                tvLabelSongs.text = "Bài hát đã đăng"
-                tvLabelPlaylists.text = "Album sở hữu"
+                tvLabelSongs.text = "Đã đăng"
+                tvLabelPlaylists.text = "Album"
                 imgHeartSongs.visibility = View.GONE
                 imgHeartPlaylists.visibility = View.GONE
             }
             else -> {
-                tvLabelSongs.text = "Bài hát yêu thích"
-                tvLabelPlaylists.text = "Playlist yêu thích"
+                tvLabelSongs.text = "Bài hát"
+                tvLabelPlaylists.text = "Playlist"
                 imgHeartSongs.visibility = View.VISIBLE
                 imgHeartPlaylists.visibility = View.VISIBLE
             }
@@ -190,7 +222,14 @@ class ProfileActivity : AppCompatActivity() {
 
     private fun loadStatistics() {
         if (userId == -1) return
-        // Tạm thời để trống hoặc gọi các hàm songDb của bạn
+
+        val favSongsCount = songDb.getFavoriteSongs().size
+        val favPlaylistsCount = songDb.getFavoritePlaylists(userId).size
+        val recentSongsCount = songDb.getRecentlyPlayedSongs(userId).size
+
+        tvCountSongs.text = favSongsCount.toString()
+        tvCountPlaylists.text = favPlaylistsCount.toString()
+        tvCountRecent.text = recentSongsCount.toString()
     }
 
     private fun saveAvatar(uri: Uri) {
@@ -206,7 +245,7 @@ class ProfileActivity : AppCompatActivity() {
 
                 val path = file.absolutePath
                 if (userDb.updateAvatar(userId, path)) {
-                    loadUserData() // Refresh lại giao diện
+                    loadUserData()
                     Toast.makeText(this, "Đã cập nhật ảnh đại diện", Toast.LENGTH_SHORT).show()
                 }
             }

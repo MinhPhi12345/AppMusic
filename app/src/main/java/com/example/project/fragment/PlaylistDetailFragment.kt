@@ -1,4 +1,4 @@
-package com.example.project.ui
+package com.example.project.fragment
 
 import android.app.AlertDialog
 import android.graphics.Color
@@ -118,8 +118,11 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
                 openAddSongScreen()
             } else {
                 isFavorite = !isFavorite
-                updateFavoriteIcon()
                 dbHelper.toggleFavoritePlaylist(playlistId, isFavorite)
+                updateFavoriteIcon()
+                
+                val msg = if (isFavorite) "Đã thêm vào yêu thích" else "Đã xóa khỏi yêu thích"
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -193,6 +196,8 @@ class PlaylistDetailFragment : Fragment(R.layout.fragment_playlist_detail) {
         val btnRemove = view.findViewById<LinearLayout>(R.id.btnRemoveFromPlaylist)
         val tvActionName = view.findViewById<TextView>(R.id.tvActionName)
 
+        // Hiển thị nút xóa khi ở trong PlaylistDetail
+        btnRemove.visibility = View.VISIBLE
         tvActionName?.text = if (isAlbum) "Xóa khỏi Album này" else "Xóa khỏi Playlist này"
 
         tvSongNameDetail.text = song.title

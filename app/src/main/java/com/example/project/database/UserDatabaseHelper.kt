@@ -8,10 +8,10 @@ import com.example.project.model.User
 import com.example.project.model.ArtistRequest
 
 class UserDatabaseHelper(context: Context) :
-    SQLiteOpenHelper(context, "UserDB", null, 11) { // Tăng lên version 11 để cập nhật cấu trúc mới
+    SQLiteOpenHelper(context, "UserDB", null, 11) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        // 1. Tạo bảng users - ĐÃ THÊM avatarPath
+        // 1. Tạo bảng users
         db.execSQL(
             "CREATE TABLE users (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -20,8 +20,8 @@ class UserDatabaseHelper(context: Context) :
                     "email TEXT UNIQUE," +
                     "password TEXT," +
                     "role TEXT DEFAULT 'user'," +
-                    "avatarPath TEXT," + // Cột lưu đường dẫn ảnh đại diện
-                    "createdAt TEXT)"
+                    "createdAt TEXT," +
+                    "avatarPath TEXT)"
         )
 
         // 2. Tạo bảng artist_requests
@@ -35,7 +35,7 @@ class UserDatabaseHelper(context: Context) :
                     "FOREIGN KEY(userId) REFERENCES users(id) ON DELETE CASCADE)"
         )
 
-        // Tài khoản mặc định - Đã thêm dummy timestamp cho createdAt
+        // Tài khoản mặc định với thời gian thực
         val now = System.currentTimeMillis().toString()
         db.execSQL("INSERT INTO users (username, email, password, role, createdAt) VALUES ('Admin','admin@gmail.com','123456','admin', '$now')")
         db.execSQL("INSERT INTO users (username, email, password, role, createdAt) VALUES ('Artist','artist@gmail.com','123456','artist', '$now')")
@@ -123,11 +123,24 @@ class UserDatabaseHelper(context: Context) :
         return userId
     }
 
-    fun insertUserByEmail(username: String, email: String, password: String): Long {
+    fun checkUserByEmail(email: String, password: String): Int {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT id FROM users WHERE email=? AND password=?",
+            arrayOf(email.trim(), password.trim())
+        )
+        var userId = -1
+        if (cursor.moveToFirst()) userId = cursor.getInt(0)
+        cursor.close()
+        return userId
+    }
+
+    fun insertUserByEmail(username: String, email: String, password: String, phone: String? = null): Long {
         val db = this.writableDatabase
         val values = ContentValues().apply {
             put("username", username.trim())
             put("email", email.trim())
+            put("phone", phone?.trim())
             put("password", password.trim())
             put("role", "user")
             put("createdAt", System.currentTimeMillis().toString())
@@ -148,21 +161,7 @@ class UserDatabaseHelper(context: Context) :
         return db.insert("users", null, values)
     }
 
-    fun checkUserByEmail(email: String, password: String): Int {
-        val db = readableDatabase
-        val cursor = db.rawQuery(
-            "SELECT id FROM users WHERE (email=? OR username=?) AND password=?",
-            arrayOf(email.trim(), email.trim(), password.trim())
-        )
-        var userId = -1
-        if (cursor.moveToFirst()) userId = cursor.getInt(0)
-        cursor.close()
-        return userId
-    }
-
-    // ==========================================
     // CÁC HÀM XỬ LÝ YÊU CẦU ARTIST
-    // ==========================================
 
     fun insertArtistRequest(userId: Int, socialLink: String): Long {
         val db = this.writableDatabase
@@ -201,19 +200,26 @@ class UserDatabaseHelper(context: Context) :
     fun getPendingRequests(): List<ArtistRequest> {
         val requestList = mutableListOf<ArtistRequest>()
         val db = this.readableDatabase
+
         val query = """
             SELECT r.requestId, r.userId, u.username, r.socialLink, r.status, r.requestDate 
             FROM artist_requests r 
             INNER JOIN users u ON r.userId = u.id 
             WHERE r.status = 'PENDING'
         """.trimIndent()
+
         val cursor = db.rawQuery(query, null)
         if (cursor.moveToFirst()) {
             do {
-                requestList.add(ArtistRequest(
-                    cursor.getInt(0), cursor.getInt(1), cursor.getString(2),
-                    cursor.getString(3), cursor.getString(4), cursor.getString(5)
-                ))
+                val request = ArtistRequest(
+                    requestId = cursor.getInt(0),
+                    userId = cursor.getInt(1),
+                    username = cursor.getString(2),
+                    socialLink = cursor.getString(3),
+                    status = cursor.getString(4),
+                    requestDate = cursor.getString(5)
+                )
+                requestList.add(request)
             } while (cursor.moveToNext())
         }
         cursor.close()
@@ -223,12 +229,14 @@ class UserDatabaseHelper(context: Context) :
     fun rejectRequest(requestId: Int): Boolean {
         val db = this.writableDatabase
         val values = ContentValues().apply { put("status", "REJECTED") }
-        return db.update("artist_requests", values, "requestId = ?", arrayOf(requestId.toString())) > 0
+        val result = db.update("artist_requests", values, "requestId = ?", arrayOf(requestId.toString()))
+        return result > 0
     }
 
     fun approveRequest(requestId: Int, userId: Int): Boolean {
         val db = this.writableDatabase
         var isSuccess = false
+
         db.beginTransaction()
         try {
             val requestValues = ContentValues().apply { put("status", "APPROVED") }
@@ -244,6 +252,7 @@ class UserDatabaseHelper(context: Context) :
         } finally {
             db.endTransaction()
         }
+
         return isSuccess
     }
 }

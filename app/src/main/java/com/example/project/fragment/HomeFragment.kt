@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -16,6 +17,7 @@ import com.example.project.adapter.SongAdapter
 import com.example.project.adapter.ArtistAdapter
 import com.example.project.adapter.BannerPlaylistAdapter
 import com.example.project.database.SongDatabaseHelper
+import com.example.project.model.Song
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 
@@ -61,11 +63,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         // 1. Trending
         val recyclerTrending = view.findViewById<RecyclerView>(R.id.recyclerTrending)
         recyclerTrending.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        songAdapter = SongAdapter(onSongClick = { song ->
-            // THÊM: Lưu vào lịch sử nghe
-            saveToRecent(song.id)
-            (activity as? MainActivity)?.playSong(song, dbHelper.getAllSongs())
-        })
+        songAdapter = SongAdapter(
+            onSongClick = { song ->
+                saveToRecent(song.id)
+                (activity as? MainActivity)?.playSong(song, dbHelper.getAllSongs())
+            },
+            onMoreClick = { song, anchor -> showSongMenu(song, anchor) }
+        )
         recyclerTrending.adapter = songAdapter
 
         // 2. Artists
@@ -79,11 +83,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         // 3. Favorites
         val recyclerFavorites = view.findViewById<RecyclerView>(R.id.recyclerFavorites)
         recyclerFavorites.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        favoriteSongAdapter = SongAdapter(onSongClick = { song ->
-            // THÊM: Lưu vào lịch sử nghe
-            saveToRecent(song.id)
-            (activity as? MainActivity)?.playSong(song, dbHelper.getFavoriteSongs())
-        })
+        favoriteSongAdapter = SongAdapter(
+            onSongClick = { song ->
+                saveToRecent(song.id)
+                (activity as? MainActivity)?.playSong(song, dbHelper.getFavoriteSongs())
+            },
+            onMoreClick = { song, anchor -> showSongMenu(song, anchor) }
+        )
         recyclerFavorites.adapter = favoriteSongAdapter
 
         // 4. NGHE GẦN ĐÂY
@@ -93,12 +99,34 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         recentAdapter = SongAdapter(
             isRecentView = true,
             onSongClick = { song ->
-                // THÊM: Lưu vào lịch sử nghe (để đẩy bài này lên đầu lại)
                 saveToRecent(song.id)
                 (activity as? MainActivity)?.playSong(song, dbHelper.getRecentlyPlayedSongs(currentUserId))
-            }
+            },
+            onMoreClick = { song, anchor -> showSongMenu(song, anchor) }
         )
         recyclerRecent.adapter = recentAdapter
+    }
+
+    private fun showSongMenu(song: Song, anchor: View) {
+        val popup = PopupMenu(requireContext(), anchor)
+        popup.menu.add("Thêm vào danh sách phát")
+        popup.menu.add(if (song.isFavorite) "Xóa khỏi yêu thích" else "Thêm vào yêu thích")
+        
+        popup.setOnMenuItemClickListener { item ->
+            when (item.title) {
+                "Thêm vào danh sách phát" -> {
+                    // Logic thêm vào playlist
+                    true
+                }
+                "Thêm vào yêu thích", "Xóa khỏi yêu thích" -> {
+                    dbHelper.toggleFavorite(song.id, !song.isFavorite)
+                    loadData()
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
     }
 
     // Hàm bổ trợ để lưu bài hát vào danh sách nghe gần đây và cập nhật UI ngay lập tức

@@ -2,15 +2,16 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardItemContainer"
     android:layout_width="150dp"
     android:layout_height="220dp"
     android:layout_marginEnd="12dp"
     android:layout_marginBottom="8dp"
     app:cardCornerRadius="12dp"
     app:cardElevation="2dp"
-    app:cardBackgroundColor="?attr/colorSurface"
+    app:cardBackgroundColor="#2D2438"
     app:strokeWidth="1dp"
-    app:strokeColor="#F3E5F5">
+    app:strokeColor="#4DFFFFFF">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -22,10 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="140dp"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_music"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground" />
+            android:src="@drawable/ic_music" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -40,17 +38,17 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="?android:attr/textColorPrimary"
+                android:textColor="@android:color/white"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:text="Tên Album/Playlist" />
+                android:text="Tên Playlist" />
 
             <TextView
                 android:id="@+id/txtSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="#7C4DFF"
+                android:textColor="#B3FFFFFF"
                 android:textSize="12sp"
                 android:text="0 bài hát" />
         </LinearLayout>
